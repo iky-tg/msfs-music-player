@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="Windows-1252"?>
+<SimBase.Document Type="InGamePanels" version="1,0">
+    <Filename>musicplayer.spb</Filename>
+    <InGamePanels.InGamePanelDefinition id="PANEL_MUSIC_PLAYER" Name="MusicPlayer" url="html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.html" resizeDirections="Both" minWidth="33" minHeight="35" defaultWidth="36" defaultHeight="36" defaultTop="33" defaultRight="2" icon="ICON_TOOLBAR_MUSIC" buttonVisible="true">
+    </InGamePanels.InGamePanelDefinition>
+</SimBase.Document>
+

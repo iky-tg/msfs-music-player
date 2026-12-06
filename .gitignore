@@ -1,0 +1,21 @@
+# build outputs
+dist/
+release/
+build_tmp/
+*.spec
+*.zip
+*.tar.gz
+# python
+__pycache__/
+*.pyc
+.venv/
+# personal settings / test music
+music_folder.txt
+*.mp3
+*.ogg
+*.flac
+*.wav
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

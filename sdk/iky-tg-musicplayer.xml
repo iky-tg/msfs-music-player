@@ -1,0 +1,7 @@
+<Project Version="2" Name="iky-tg-musicplayer" FolderName="Packages">
+  <OutputDirectory>Packages</OutputDirectory>
+  <TemporaryOutputDirectory>Temp</TemporaryOutputDirectory>
+  <Packages>
+    <Package>PackageDefinitions/iky-tg-musicplayer.xml</Package>
+  </Packages>
+</Project>

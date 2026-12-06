@@ -1,0 +1,29 @@
+{
+    "content": [
+        {
+            "path": "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.css",
+            "size": 4095,
+            "date": 134379488142060896
+        },
+        {
+            "path": "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.html",
+            "size": 6318,
+            "date": 134379488142060896
+        },
+        {
+            "path": "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.js",
+            "size": 15577,
+            "date": 134379488142060896
+        },
+        {
+            "path": "html_ui/icons/toolbar/ICON_TOOLBAR_MUSIC.svg",
+            "size": 460,
+            "date": 134379504074324304
+        },
+        {
+            "path": "InGamePanels/musicplayer.spb",
+            "size": 675,
+            "date": 134375074318495970
+        }
+    ]
+}

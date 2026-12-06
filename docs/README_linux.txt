@@ -1,0 +1,112 @@
+MUSIC PLAYER for Microsoft Flight Simulator 2020 - Linux version
+=========================================================================
+
+Play your own music (MP3, OGG, WAV, FLAC) from a toolbar panel in the simulator.
+No music is included: you use your own files.
+
+The simulator runs through Proton (Steam Play). The panel talks to a small
+"engine" program running on your Linux desktop, which plays the music.
+
+
+INSTALLATION
+------------
+1. Copy the folder "iky_tg-MusicPlayer" into the Community folder of the simulator.
+   With the Steam version this is usually:
+   ~/.local/share/Steam/steamapps/compatdata/1250410/pfx/drive_c/users/steamuser/AppData/Roaming/Microsoft Flight Simulator/Packages/Community
+   (Flatpak Steam: ~/.var/app/com.valvesoftware.Steam/.local/share/Steam/... with the same end of path)
+
+2. Install the engine ONCE. Open a terminal in the folder "engine_linux" (inside
+   the mod folder) and run:
+
+       bash install.sh
+
+   On Debian, Ubuntu and Linux Mint it does everything for you (your password is
+   asked once): system packages, a private Python environment in
+   ~/.local/share/music-player-engine, and an entry "Music Player Engine" in
+   your applications menu.
+
+3. Start "Music Player Engine" from the applications menu (or run
+   "bash start.sh" in the folder "engine_linux"). A small window opens and an
+   icon appears in the notification area of your panel.
+
+4. Start the simulator, open the toolbar and click the music note icon.
+   When the panel shows "WS OK" in green, everything is connected.
+   "WS KO" in red means the engine is not running.
+
+Other distributions: install.sh needs apt. Install the equivalents by hand,
+then run install.sh and press Enter when it asks (these names are given as a
+guide and are untested):
+   Fedora : sudo dnf install python3-tkinter python3-gobject libayatana-appindicator-gtk3
+   Arch   : sudo pacman -S tk python-gobject libayatana-appindicator
+
+
+THE ENGINE WINDOW AND ICON
+--------------------------
+The window shows:
+- a status line: "Engine running" (green) or "Engine stopped";
+- whether the simulator panel is connected;
+- the current music folder and the number of tracks;
+- a "Show logs" button that displays the engine messages (useful if something fails).
+
+Closing the window does NOT stop the music: the engine keeps running in the
+notification area. Click the icon (left or right click, both show the same menu):
+- Open ............... show the window again
+- Stop / Run engine .. stop the music and the connection, or start them again
+- Quit ............... close the engine completely
+
+Desktops based on GNOME do not show notification icons by default: install the
+extension "AppIndicator and KStatusNotifierItem Support". Linux Mint (Cinnamon),
+KDE Plasma and XFCE work out of the box.
+
+
+CHOOSING YOUR MUSIC
+-------------------
+- Click the folder icon in the panel and pick your music folder. Sub-folders are
+  included automatically, and each folder gets its own heading in the list.
+- Or open engine_linux/music_folder.txt, write the path on one line, save, then
+  click the SCAN button (circular arrows) in the panel.
+- Title and artist are read from the file tags, or from the file name when it is
+  written as "Artist - Title.mp3". A leading track number ("01 - ") is ignored.
+- LIMIT: 500 tracks. Please do not use huge libraries (thousands of files):
+  loading would be slow and the extra tracks are ignored.
+
+
+CONTROLS
+--------
+Play / pause, previous, next ..... centre buttons
+Shuffle and repeat ............... repeat has three states: off, all tracks, one track (1)
+Progress bar ..................... click or drag to move inside the track
+Volume ........................... slider with the speaker icon
+List / lyrics .................... buttons at the top right of the panel
+Sleep timer (moon) ............... each click: 15 min, 30 min, 60 min, off
+Scan (circular arrows) ........... re-read the music folder
+Folder icon ...................... choose another music folder
+
+
+TROUBLESHOOTING
+---------------
+- "WS KO" in the panel: the engine is not running, or it was stopped from its
+  icon. Start "Music Player Engine" again, or choose "Run engine" in the icon menu.
+- "Engine error: port 8765 is not available": another copy of the engine is
+  already running. Quit it from its icon.
+- "Music Player engine is not installed yet": run "bash install.sh" once.
+- No sound: check your sound settings and the panel volume slider.
+- No icon in the notification area: see the note about GNOME above. The window
+  can still be opened with "bash start.sh".
+- The engine only talks to the simulator on your own computer (127.0.0.1,
+  port 8765). Nothing is sent over the Internet.
+
+
+UNINSTALL
+---------
+Quit the engine from its icon, then delete the folder "iky_tg-MusicPlayer" from
+Community, and run:
+   rm -rf ~/.local/share/music-player-engine ~/.local/share/applications/music-player-engine.desktop
+
+CREDITS AND LICENSES
+--------------------
+This mod uses open-source components (pygame, websockets, mutagen, pystray, Pillow).
+Their licenses are listed in THIRD_PARTY_NOTICES.txt. The source code of the engine
+is included in this package.
+The license of this mod itself is in LICENSE.txt (engine: GPL-3.0-or-later;
+simulator panel and icons: MIT).
