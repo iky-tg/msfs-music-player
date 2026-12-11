@@ -42,8 +42,14 @@ class IngamePanelMusicPlayer extends MP_BASE {
         var self = this;
         this.ingameUi = this.querySelector('ingame-ui');
         if (this.ingameUi) {
-            this.ingameUi.addEventListener('panelActive', function () { self.panelActive = true; });
-            this.ingameUi.addEventListener('panelInactive', function () { self.panelActive = false; });
+            this.ingameUi.addEventListener('panelActive', function () {
+                self.panelActive = true;
+                if (self.started) self.cmd('PANEL_SHOWN');
+            });
+            this.ingameUi.addEventListener('panelInactive', function () {
+                self.panelActive = false;
+                self.notifyHidden();
+            });
         }
         // On attend que la page soit completement chargee avant de demarrer
         if (document.readyState === 'complete') {
@@ -230,16 +236,28 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.oneShot(msg);
     }
 
+    // Previent le moteur que le panneau est masque : MSFS endort alors le panneau, qui ne donne
+    // plus de nouvelles ; sans ce message, le moteur croirait le vol termine et couperait la musique.
+    // Envoye deux fois (tout de suite, puis par le chemin habituel) car le panneau s'endort vite.
+    notifyHidden() {
+        this.oneShot({ action: 'PANEL_HIDDEN' }, true);
+        this.oneShot({ action: 'PANEL_HIDDEN' });
+    }
+
     pollState() {
         this.oneShot({ action: 'STATE' });
     }
 
-    oneShot(msg) {
+    oneShot(msg, immediate) {
         var self = this;
         var done = false;
         try {
             var ws = new WebSocket(this.WS_URL);
             ws.onopen = function () {
+                if (immediate) {
+                    try { ws.send(JSON.stringify(msg)); } catch (e) {}
+                    return;
+                }
                 setTimeout(function () {
                     try { ws.send(JSON.stringify(msg)); } catch (e) {}
                 }, 500);
@@ -417,9 +435,12 @@ class IngamePanelMusicPlayer extends MP_BASE {
     // Masque le lecteur, comme le bouton "fermer" de MSFS (on le rouvre avec l'icone de la barre d'outils)
     hidePanel() {
         var panel = document.getElementById('MusicPlayerPanel');
-        if (panel && typeof panel.closePanel === 'function') {
+        if (!panel || typeof panel.closePanel !== 'function') return;
+        // on previent le moteur d'abord, puis on ferme (le panneau s'endort a la fermeture)
+        this.notifyHidden();
+        setTimeout(function () {
             try { panel.closePanel(); } catch (e) {}
-        }
+        }, 900);
     }
 
     // Place la barre de titre MSFS (invisible) exactement sur le titre du lecteur

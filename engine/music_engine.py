@@ -119,6 +119,10 @@ library_lock = threading.RLock()   # evite de lire la liste pendant qu'elle est 
 choosing_folder = False
 message_until = 0.0
 last_client_time = 0.0   # derniere fois qu'un panneau a parle au moteur
+PANEL_TIMEOUT = 8.0      # sans nouvelles du panneau pendant ce temps : vol termine ou simulateur ferme
+panel_hidden = False     # le panneau a signale qu'il est masque (il ne donne alors plus de nouvelles)
+last_sim_check = 0.0
+SIM_EXE_NAMES = ("flightsimulator.exe", "flightsimulator2024.exe")
 library_truncated = False
 current_index = 0
 seek_offset = 0.0  # position de depart apres un deplacement dans la piste (secondes)
@@ -424,7 +428,16 @@ def on_track_end():
 
 def handle_command(cmd):
     global sleep_index, sleep_deadline, choosing_folder
+    global panel_hidden
     a = cmd.get("action", "")
+    if a == "PANEL_HIDDEN":
+        if not panel_hidden:
+            log("Simulator panel hidden: the music keeps playing")
+        panel_hidden = True
+        return
+    if panel_hidden:
+        panel_hidden = False
+        log("Simulator panel visible again")
     if a == "PLAY_PAUSE":
         if state["is_paused"]:
             pygame.mixer.music.unpause()
@@ -493,6 +506,56 @@ def sleep_tick():
         sleep_index = 0
 
 
+def simulator_running():
+    """True si MSFS 2020 ou 2024 tourne, False sinon, None si on ne peut pas le savoir."""
+    try:
+        if os.name == "nt":
+            out = subprocess.run(["tasklist", "/NH", "/FO", "CSV"], capture_output=True, text=True,
+                                 timeout=10, creationflags=0x08000000).stdout.lower()
+            return any('"' + n + '"' in out for n in SIM_EXE_NAMES)
+        # Linux (Steam / Proton) : on cherche l'executable du simulateur dans la ligne de commande des processus
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as f:
+                    cmdline = f.read().replace(b"\0", b" ").decode("utf-8", "ignore").lower()
+            except OSError:
+                continue
+            if any(n in cmdline for n in SIM_EXE_NAMES):
+                return True
+        return False
+    except Exception:
+        return None
+
+
+def pause_music(reason):
+    try:
+        pygame.mixer.music.pause()
+    except Exception:
+        pass
+    state["is_paused"] = True
+    state["is_playing"] = False
+    log(reason)
+
+
+def panel_watchdog():
+    """Met la musique en pause a la fin du vol (crash, retour au menu) ou quand le simulateur
+    est ferme. Pendant un vol, le panneau visible interroge le moteur toutes les secondes ;
+    masque, il previent le moteur (PANEL_HIDDEN) et ne donne plus de nouvelles."""
+    global last_sim_check
+    if not last_client_time or not state["is_playing"] or state["is_paused"]:
+        return
+    if not panel_hidden and time.time() - last_client_time > PANEL_TIMEOUT:
+        pause_music("Simulator panel gone (flight ended or simulator closed): music paused")
+        return
+    now = time.monotonic()
+    if now - last_sim_check >= 5.0:
+        last_sim_check = now
+        if simulator_running() is False:
+            pause_music("Simulator closed: music paused")
+
+
 def update_loop():
     global message_until
     while True:
@@ -511,6 +574,7 @@ def update_loop():
             else:
                 on_track_end()
         sleep_tick()
+        panel_watchdog()
         if message_until and time.monotonic() > message_until and not choosing_folder:
             state["message"] = ""
             message_until = 0.0

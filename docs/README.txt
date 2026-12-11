@@ -73,6 +73,9 @@ TROUBLESHOOTING
   player down once; the simulator remembers the size.
 - "WS KO" in the panel: the engine is not running, or it was stopped from its
   icon. Start "Start Music Player.bat", or right-click the icon and choose "Run engine".
+- The music pauses by itself when the flight ends (crash, back to the menu)
+  or when the simulator is closed. Exception: if the player is hidden when the
+  flight ends, the music keeps playing until you close the simulator.
 - Starting the engine a second time only brings its window to the front:
   only one copy can run at a time.
 - "Engine error: port 8765 is not available": another copy of the engine is
