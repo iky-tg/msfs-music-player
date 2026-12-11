@@ -8,6 +8,7 @@ Notes pour le mainteneur (iky_tg) et pour toute future session Claude : tout ce 
   - compagnon : une seule instance à la fois (testé Linux) ;
   - compagnon Linux en GTK3 (`engine/music_player_gtk.py`) : thème du bureau, mode sombre/clair, ligne de crédit, icône XApp (bouton principal = ouvrir, autre bouton = menu) ;
   - panneau MSFS 2020 : sans cadre, déplacement par le titre, bouton « masquer » (œil barré), calé à droite, liste 10 lignes (1 titre par ligne, défilement au survol), clics qui passent sous le lecteur.
+  - pause automatique : fin de vol avec lecteur visible (panneau silencieux 8 s), fermeture de MSFS 2020/2024 (vérifiée toutes les 5 s) ; lecteur masqué = musique continue (testé Linux/MSFS 2020).
 - **Reste à faire pour 2.1.0** :
   1. fenêtre Windows (`music_player_app.py`) : thème Sun Valley (`sv-ttk`) + `darkdetect` (mode sombre/clair), ligne de crédit déjà ajoutée ;
   2. tests Windows : une seule instance, nouvelle fenêtre, panneau ; tester aussi le panneau dans MSFS 2024 ;
@@ -46,6 +47,7 @@ L'état contient notamment `library_version`, `message`, `playlist` (titre, arti
 9. **Panneau sans cadre (MSFS 2020)** : `panelInvisible` rend TOUT le panneau invisible (ce n'est pas un mode sans cadre). On utilise notre propre classe `mp-frameless` (CSS) : fond transparent, `pointer-events: none` sur la fenêtre et `auto` sur le lecteur (les clics passent dessous), barre de titre MSFS invisible placée sur le titre du lecteur (`placeDragHandle`) pour le déplacer, boutons de la barre MSFS masqués. Fermeture via `panel.closePanel()` (bouton œil barré).
 10. **Taille de la fenêtre du panneau** : décidée et mémorisée par MSFS. `UPDATE_PANEL_HEIGHT` et `UPDATE_PANEL_RECT` envoyés depuis le JS sont ignorés ; changer `resize` en JS inverse les sens. Le lecteur a donc sa propre taille (calé en haut à droite, liste max 272px = dossier + 10 lignes, rétrécit si la fenêtre est trop basse). À la 1re installation, l'utilisateur peut devoir agrandir une fois la fenêtre, ou masquer/réafficher le lecteur s'il apparaît grand en haut à gauche.
 11. La police de MSFS n'a pas le caractère « … » : `text-overflow: clip`, pas `ellipsis`.
+12. **Panneau masqué = panneau endormi** : MSFS arrête le JS du panneau quand il est fermé. Le panneau envoie `PANEL_HIDDEN` (événement `panelInactive` + bouton œil barré, qui ferme 900 ms après) ; le moteur suspend alors la détection de fin de vol (`panel_watchdog`). Limite connue et documentée : lecteur masqué en fin de vol → la musique continue jusqu'à la fermeture de MSFS (détection par nom de processus : `FlightSimulator.exe` / `FlightSimulator2024.exe`, via `tasklist` sous Windows et `/proc/*/cmdline` sous Linux).
 
 ## Licences
 - Moteur et scripts : GPL-3.0-or-later (mutagen est GPL) ; panneau et icônes : MIT ; icônes adaptées de Lucide (ISC) et Feather (MIT). Détails : `LICENSE.txt`, `THIRD_PARTY_NOTICES.txt`. Copyright (c) 2026 iky_tg.
