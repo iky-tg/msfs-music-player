@@ -10,8 +10,10 @@ echo
 
 if command -v apt-get >/dev/null 2>&1; then
     echo "1/3  Installation des paquets du systeme (votre mot de passe sera demande)..."
-    sudo apt-get install -y python3-venv python3-pip python3-tk python3-gi gir1.2-ayatanaappindicator3-0.1 \
+    sudo apt-get install -y python3-venv python3-pip python3-tk python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 \
         || { echo "ERREUR : l'installation des paquets a echoue."; exit 1; }
+    # icone de notification Cinnamon/MATE/Xfce (bouton principal = ouvrir) : facultatif
+    sudo apt-get install -y gir1.2-xapp-1.0 >/dev/null 2>&1 || true
 else
     echo "1/3  apt n'est pas disponible sur ce systeme."
     echo "     Installez a la main les equivalents de : python3-venv python3-pip python3-tk python3-gi"

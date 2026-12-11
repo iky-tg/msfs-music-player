@@ -17,7 +17,7 @@ if not exist "dist\MusicPlayerEngine\MusicPlayerEngine.exe" (
   pause
   exit /b 1
 )
-for %%F in (docs\README.txt LICENSE.txt THIRD_PARTY_NOTICES.txt COPYING.txt engine\music_engine.py engine\music_player_app.py "engine\windows\Start Music Player.bat") do (
+for %%F in (docs\README.txt LICENSE.txt THIRD_PARTY_NOTICES.txt COPYING.txt engine\music_engine.py engine\music_player_app.py engine\app_common.py "engine\windows\Start Music Player.bat") do (
   if not exist %%F (
     echo Missing file: %%F
     if "%%F"=="COPYING.txt" echo Download https://www.gnu.org/licenses/gpl-3.0.txt and save it as COPYING.txt at the root of the repository.
@@ -45,6 +45,7 @@ copy "COPYING.txt" "%OUT%\" >nul
 mkdir "%OUT%\engine_source"
 copy "engine\music_engine.py" "%OUT%\engine_source\" >nul
 copy "engine\music_player_app.py" "%OUT%\engine_source\" >nul
+copy "engine\app_common.py" "%OUT%\engine_source\" >nul
 
 rem Remove personal settings and test music (never distribute music)
 if exist "%OUT%\engine\music_folder.txt" del "%OUT%\engine\music_folder.txt"

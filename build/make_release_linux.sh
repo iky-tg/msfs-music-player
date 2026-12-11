@@ -13,8 +13,8 @@ if [ ! -f "$MOD/InGamePanels/musicplayer.spb" ]; then
     exit 1
 fi
 
-for f in engine/music_engine.py engine/music_player_app.py engine/MusicPlayer.png engine/linux/install.sh engine/linux/start.sh \
-         docs/README_linux.txt THIRD_PARTY_NOTICES.txt LICENSE.txt COPYING.txt; do
+for f in engine/music_engine.py engine/music_player_app.py engine/music_player_gtk.py engine/app_common.py engine/MusicPlayer.png \
+         engine/linux/install.sh engine/linux/start.sh docs/README_linux.txt THIRD_PARTY_NOTICES.txt LICENSE.txt COPYING.txt; do
     if [ ! -f "$f" ]; then
         echo "Missing file: $f"
         if [ "$f" = "COPYING.txt" ]; then
@@ -32,7 +32,7 @@ mkdir -p "$OUT/engine_linux"
 cp "$MOD/manifest.json" "$MOD/layout.json" "$OUT/"
 cp -r "$MOD/html_ui" "$MOD/InGamePanels" "$OUT/"
 rm -f "$OUT/InGamePanels/.gitkeep"
-cp engine/music_engine.py engine/music_player_app.py engine/MusicPlayer.png engine/linux/install.sh engine/linux/start.sh "$OUT/engine_linux/"
+cp engine/music_engine.py engine/music_player_app.py engine/music_player_gtk.py engine/app_common.py engine/MusicPlayer.png engine/linux/install.sh engine/linux/start.sh "$OUT/engine_linux/"
 cp docs/README_linux.txt "$OUT/README.txt"
 cp THIRD_PARTY_NOTICES.txt LICENSE.txt COPYING.txt "$OUT/"
 chmod +x "$OUT/engine_linux/install.sh" "$OUT/engine_linux/start.sh"

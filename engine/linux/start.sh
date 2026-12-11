@@ -8,4 +8,4 @@ if [ ! -x "$VENV/bin/python" ]; then
     command -v notify-send >/dev/null 2>&1 && notify-send "Music Player Engine" "$MSG"
     exit 1
 fi
-exec "$VENV/bin/python" music_player_app.py "$@"
+exec "$VENV/bin/python" music_player_gtk.py "$@"

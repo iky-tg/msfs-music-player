@@ -13,14 +13,17 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-# Music Player - fenetre du moteur + icone dans la zone de notification (Windows et Linux)
+# Music Player - fenetre du moteur en tkinter + icone dans la zone de notification
+# Utilisee sous Windows (et sous Linux si GTK 3 est absent ; sinon voir music_player_gtk.py).
+# Les elements communs (icone, verrou une seule instance, textes, credit) sont dans app_common.py.
 import music_engine as eng   # traite aussi le mode "--pick-folder" (fenetre de choix de dossier)
 
-import os, sys, time, queue, base64, io, threading, socket
+import os, sys, time, queue, base64, io, threading
 import tkinter as tk
 from tkinter import ttk, scrolledtext
 import tkinter.font as tkfont
-from PIL import Image, ImageDraw
+import app_common as common
+from app_common import APP_TITLE, BLUE, DARK, GREY, DARKGREY, make_icon
 
 pystray_error = ""
 try:
@@ -28,84 +31,6 @@ try:
 except Exception as e:     # pystray absent ou incompatible : la fenetre fonctionne quand meme
     pystray = None
     pystray_error = f"{type(e).__name__}: {e}"
-
-APP_TITLE = "Music Player Engine"
-
-# ---------- une seule instance a la fois ----------
-# La premiere instance reserve un petit port local (LOCK_PORT). Si une deuxieme
-# instance est lancee, elle ne peut pas reserver ce port : elle demande alors a la
-# premiere d'afficher sa fenetre, puis elle se ferme.
-LOCK_PORT = 8764
-LOCK_HELLO = b"MUSICPLAYER_SHOW"
-LOCK_REPLY = b"MUSICPLAYER_OK"
-
-
-def acquire_single_instance():
-    """Renvoie le socket de verrou si on est la premiere instance, sinon None."""
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    if sys.platform.startswith("win") and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-    try:
-        s.bind(("127.0.0.1", LOCK_PORT))
-        s.listen(5)
-        return s
-    except OSError:
-        s.close()
-        return None
-
-
-def ask_running_instance_to_show():
-    """Demande a l'instance deja ouverte d'afficher sa fenetre. True si elle a repondu."""
-    try:
-        with socket.create_connection(("127.0.0.1", LOCK_PORT), timeout=2) as c:
-            c.sendall(LOCK_HELLO)
-            return c.recv(64).startswith(LOCK_REPLY)
-    except OSError:
-        return False
-
-
-def serve_single_instance(lock_sock, cmdq):
-    """Thread : ecoute les autres instances et affiche la fenetre quand elles le demandent."""
-    while True:
-        try:
-            conn, _ = lock_sock.accept()
-        except OSError:
-            return
-        try:
-            conn.settimeout(2)
-            if conn.recv(64).startswith(LOCK_HELLO):
-                conn.sendall(LOCK_REPLY)
-                cmdq.put("show")
-        except OSError:
-            pass
-        finally:
-            conn.close()
-BLUE, DARK, GREY, DARKGREY = "#4fc3f7", "#1a2a3a", "#9e9e9e", "#3a3a3a"
-
-
-def make_icon(fg, bg, size=64):
-    """Dessine l'icone (deux notes liees) en couleur fg sur un carre arrondi bg."""
-    S = 4
-    n = size * S
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([0, 0, n - 1, n - 1], radius=int(n * 0.22), fill=bg)
-    k = n * 0.62 / 20.0
-
-    def P(x, y):
-        return (n / 2 + (x - 12) * k, n / 2 + (y - 12) * k)
-
-    def ring(cx, cy, R, r):
-        d.ellipse([*P(cx - R, cy - R), *P(cx + R, cy + R)], fill=fg)
-        d.ellipse([*P(cx - r, cy - r), *P(cx + r, cy + r)], fill=bg)
-
-    ring(6, 18, 4, 2)
-    ring(18, 16, 4, 2)
-    d.rectangle([*P(8, 5), *P(10, 18)], fill=fg)
-    d.rectangle([*P(20, 3), *P(22, 16)], fill=fg)
-    d.polygon([P(8, 4.2), P(22, 1.9), P(22, 4.9), P(8, 7.2)], fill=fg)
-    return im.resize((size, size), Image.LANCZOS)
-
 
 class App:
     def __init__(self, start_hidden=False):
@@ -172,6 +97,10 @@ class App:
         self.log_btn.pack(side="left", padx=8)
         ttk.Button(btns, text="Quit", command=self.quit).pack(side="right")
 
+        self.credit = ttk.Label(f, text=common.CREDIT_TEXT, foreground=GREY,
+                                font=("TkDefaultFont", 8))
+        self.credit.pack(side="bottom", pady=(10, 0))
+
         self.hint_var = tk.StringVar()
         ttk.Label(f, textvariable=self.hint_var, wraplength=480, justify="left",
                   foreground="#8a6d00").pack(anchor="w", pady=(8, 0))
@@ -208,7 +137,7 @@ class App:
 
     # ---------- icone de la zone de notification ----------
     def engine_active(self):
-        return self.ws.status in ("running", "starting")
+        return common.engine_active(self.ws)
 
     def start_tray(self):
         if pystray is None or os.environ.get("MUSICPLAYER_NO_TRAY"):
@@ -292,27 +221,12 @@ class App:
     # ---------- mise a jour reguliere ----------
     def refresh(self):
         st = self.ws.status
-        if st == "running":
-            text, color = f"Engine running  (ws://127.0.0.1:{eng.PORT})", "#2e7d32"
-        elif st == "starting":
-            text, color = "Engine starting...", "#f9a825"
-        elif st == "error":
-            text, color = f"Engine error: {self.ws.error}", "#c62828"
-        else:
-            text, color = "Engine stopped", GREY
+        text, color = common.status_info(self.ws, eng)
         self.status_var.set(text)
         self.dot.itemconfig(self.dot_id, fill=color)
         self.toggle_btn.config(text="Stop engine" if self.engine_active() else "Run engine")
-
-        if st == "running":
-            age = time.time() - eng.last_client_time if eng.last_client_time else None
-            if age is not None and age < 5:
-                self.panel_var.set("Simulator panel: connected")
-            else:
-                self.panel_var.set("Simulator panel: waiting for connection...")
-        else:
-            self.panel_var.set("Simulator panel: not connected")
-        self.folder_var.set(f"Music folder: {eng.music_dir}  ({eng.state['track_count']} tracks)")
+        self.panel_var.set(common.panel_text(self.ws, eng))
+        self.folder_var.set(common.folder_text(eng))
 
         if st != self.shown_status:
             self.shown_status = st
@@ -349,16 +263,17 @@ def main():
             ctypes.windll.shcore.SetProcessDpiAwareness(1)   # texte net sur ecrans haute resolution
         except Exception:
             pass
-    lock_sock = acquire_single_instance()
+    lock_sock = common.acquire_single_instance()
     if lock_sock is None:
-        if ask_running_instance_to_show():
+        if common.ask_running_instance_to_show():
             # une instance tourne deja : on affiche sa fenetre et on s'arrete ici
             os._exit(0)
         # le port est pris par un autre programme : on demarre quand meme
-        eng.log(f"Single-instance check skipped (port {LOCK_PORT} used by another program)")
+        eng.log(f"Single-instance check skipped (port {common.LOCK_PORT} used by another program)")
     app = App(start_hidden=("--minimized" in sys.argv))
     if lock_sock is not None:
-        threading.Thread(target=serve_single_instance, args=(lock_sock, app.cmdq), daemon=True).start()
+        threading.Thread(target=common.serve_single_instance,
+                         args=(lock_sock, lambda: app.cmdq.put("show")), daemon=True).start()
     app.run()
     os._exit(0)
 
