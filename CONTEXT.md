@@ -3,9 +3,11 @@
 Notes pour le mainteneur (iky_tg) et pour toute future session Claude : tout ce qu'il faut savoir pour reprendre le projet sans relire l'historique.
 
 ## État du projet
-- Mod fonctionnel et testé : MSFS 2020 (Windows et Linux/Proton) et MSFS 2024 (Linux/Proton, dossier Community ; retest en Community2024 à confirmer).
+- **Projet terminé.** Mod fonctionnel et testé : MSFS 2020 et MSFS 2024 (dossiers `Community` et `Community2024`), sous Windows et sous Linux/Proton.
 - Version du paquet : 2.0.0 (`mod/manifest.json`).
-- À faire : publier sur flightsim.to (zip unique, `docs/PRESENTATION.txt`, 2 à 3 captures d'écran, crédits mentionnant l'aide de Claude, pas de lien externe dans le texte) et publier le zip dans GitHub Releases.
+- Version 2.0.0 publiée sur flightsim.to et dans GitHub Releases.
+- Zip diffusé : `release/iky_tg-MusicPlayer.zip`.
+- Plus rien à faire, sauf nouvelles idées ou retours d'utilisateurs.
 
 ## Architecture
 ```
@@ -38,15 +40,16 @@ L'état contient notamment `library_version`, `message`, `playlist` (titre, arti
 
 ## Licences
 - Moteur et scripts : GPL-3.0-or-later (mutagen est GPL) ; panneau et icônes : MIT ; icônes adaptées de Lucide (ISC) et Feather (MIT). Détails : `LICENSE.txt`, `THIRD_PARTY_NOTICES.txt`. Copyright (c) 2026 iky_tg.
-- `COPYING.txt` (texte officiel GPL-3.0) n'est pas fourni : `wget -O COPYING.txt https://www.gnu.org/licenses/gpl-3.0.txt`.
+- `COPYING.txt` : texte officiel GPL-3.0, présent à la racine.
 
 ## MSFS 2024
 `Community` et `Community2024` coexistent (depuis la Sim Update 4). MSFS 2024 lit les deux ; `Community2024` est réservé à 2024. Chemin Steam 2024 sous Windows : `%APPDATA%\Microsoft Flight Simulator 2024\Packages\`.
 
 ## Fabriquer une release
-Voir la section « Build the release » de `README.md`. Résumé : `build\build_windows.bat` puis `build\make_release_windows.bat` (Windows), `bash build/make_release_linux.sh` (Linux), puis `python build/make_combined_release.py` -> `release/combined/iky_tg-MusicPlayer.zip`.
+Voir la section « Build the release » de `README.md`. Résumé : `build\build_windows.bat` puis `build\make_release_windows.bat` (Windows), `bash build/make_release_linux.sh` (Linux), puis `python build/make_combined_release.py`.
+Le script combiné crée le zip dans `release/combined/` ; le zip final de la version publiée est rangé dans `release/iky_tg-MusicPlayer.zip`.
 
-## Éléments à ajouter à la main dans le dépôt
-- `mod/InGamePanels/musicplayer.spb` (copié depuis ton dossier Community ou compilé avec le SDK).
-- `COPYING.txt` à la racine.
-- Optionnel : le projet SDK complet (`E:\msfs-musicplayer`) dans `sdk/` (le XML de projet et `PackageDefinitions/iky-tg-musicplayer.xml`, plus `PackageSources`).
+## Fichiers ajoutés à la main (fait)
+- `mod/InGamePanels/musicplayer.spb` : présent.
+- `COPYING.txt` : présent à la racine.
+- Optionnel, non fait : le projet SDK complet (`PackageSources`) dans `sdk/`.
