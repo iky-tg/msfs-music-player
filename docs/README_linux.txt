@@ -33,11 +33,25 @@ INSTALLATION
    When the panel shows "WS OK" in green, everything is connected.
    "WS KO" in red means the engine is not running.
 
+
+UPDATING FROM AN OLDER VERSION (2.0.x)
+--------------------------------------
+Do not copy the new files over the old ones: install the new version cleanly.
+1. Quit the old engine: notification-area icon, then "Quit".
+2. If you put your music in the "tracks" folder inside the old mod folder, move
+   it somewhere else first (for example to ~/Music).
+3. Delete the old folder "iky_tg-MusicPlayer" from Community (and from
+   Community2024 if you also put it there).
+4. Copy the new folder, then run "bash install.sh" AGAIN in "engine_linux":
+   version 2.1 needs a few more system packages (GTK 3 window) and updates the
+   entry of the applications menu.
+5. Choose your music folder again with the "Folder" button of the panel.
+
 Other distributions: install.sh needs apt. Install the equivalents by hand,
 then run install.sh and press Enter when it asks (these names are given as a
 guide and are untested):
-   Fedora : sudo dnf install python3-tkinter python3-gobject libayatana-appindicator-gtk3
-   Arch   : sudo pacman -S tk python-gobject libayatana-appindicator
+   Fedora : sudo dnf install python3-tkinter python3-gobject gtk3 libayatana-appindicator-gtk3
+   Arch   : sudo pacman -S tk python-gobject gtk3 libayatana-appindicator
 
 
 THE ENGINE WINDOW AND ICON
@@ -48,8 +62,13 @@ The window shows:
 - the current music folder and the number of tracks;
 - a "Show logs" button that displays the engine messages (useful if something fails).
 
+The window uses your desktop theme and follows its light or dark mode. Only one
+engine can run at a time: starting it again simply brings its window to the front.
+
 Closing the window does NOT stop the music: the engine keeps running in the
-notification area. Click the icon (left or right click, both show the same menu):
+notification area. On Linux Mint (Cinnamon), MATE and XFCE, the main mouse
+button on the icon opens the window and the other button opens the menu. On
+other desktops, a click on the icon opens the menu:
 - Open ............... show the window again
 - Stop / Run engine .. stop the music and the connection, or start them again
 - Quit ............... close the engine completely
@@ -88,6 +107,9 @@ Folder icon ...................... choose another music folder
 
 TROUBLESHOOTING
 ---------------
+- Microsoft Flight Simulator 2024: when you hide the player and open it again,
+  it may come back at another place (often the opposite side of the screen).
+  Just drag it back by its title. This does not happen in MSFS 2020.
 - First installation or new version: the player may appear large, at the top
   left of the screen. Hide it (crossed-out eye) and open it again from the
   toolbar: it gets its normal size back.

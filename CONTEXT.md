@@ -9,11 +9,11 @@ Notes pour le mainteneur (iky_tg) et pour toute future session Claude : tout ce 
   - compagnon Linux en GTK3 (`engine/music_player_gtk.py`) : thème du bureau, mode sombre/clair, ligne de crédit, icône XApp (bouton principal = ouvrir, autre bouton = menu) ;
   - panneau MSFS 2020 : sans cadre, déplacement par le titre, bouton « masquer » (œil barré), calé à droite, liste 10 lignes (1 titre par ligne, défilement au survol), clics qui passent sous le lecteur.
   - pause automatique : fin de vol avec lecteur visible (panneau silencieux 8 s), fermeture de MSFS 2020/2024 (vérifiée toutes les 5 s) ; lecteur masqué = musique continue (testé Linux/MSFS 2020).
-- **Reste à faire pour 2.1.0** :
-  1. fenêtre Windows (`music_player_app.py`) : thème Sun Valley (`sv-ttk`) + `darkdetect` (mode sombre/clair), ligne de crédit déjà ajoutée ;
-  2. tests Windows : une seule instance, nouvelle fenêtre, panneau ; tester aussi le panneau dans MSFS 2024 ;
-  3. version `2.1.0` dans `mod/manifest.json` ; mettre à jour THIRD_PARTY_NOTICES (sv-ttk, darkdetect, PyGObject/GTK) ;
-  4. fabriquer et publier la release (README déjà mis à jour : bouton masquer, déplacement, problèmes de taille à la 1re installation).
+  - fenêtre Windows (`music_player_app.py`) : thème Sun Valley (`sv-ttk`), suit le mode sombre/clair de Windows (registre + barre de titre DWM), crédit ; testée et exe fabriqué sous Windows ;
+  - panneau testé dans MSFS 2024 (Windows) : OK, sauf position non retenue (voir piège 13).
+- Version `2.1.0` dans `mod/manifest.json` ; README (Windows/Linux) avec section « UPDATING FROM AN OLDER VERSION » ; PRESENTATION.txt avec « WHAT'S NEW IN 2.1.0 » ; THIRD_PARTY_NOTICES complété (sv-ttk, PyGObject/GTK/XApp).
+- **Reste à faire** : fabriquer la release 2.1.0, entièrement sous Windows à partir du zip GitHub : `build\build_windows.bat`, `build\make_release_windows.bat`, puis `python build\make_combined_release.py` (la partie Linux est prise directement dans le dépôt si l'archive `_Linux.tar.gz` est absente), tester comme un nouvel utilisateur, publier (flightsim.to + GitHub Releases).
+- **Idées pour la suite** : application EFB pour MSFS 2024 (SDK 2024, JS/JSX) ; essai d'ancrage `defaultLeft` au lieu de `defaultRight` dans `sdk/iky_musicplayer.xml` (recompiler le `.spb`).
 
 ## Architecture
 ```
@@ -48,6 +48,8 @@ L'état contient notamment `library_version`, `message`, `playlist` (titre, arti
 10. **Taille de la fenêtre du panneau** : décidée et mémorisée par MSFS. `UPDATE_PANEL_HEIGHT` et `UPDATE_PANEL_RECT` envoyés depuis le JS sont ignorés ; changer `resize` en JS inverse les sens. Le lecteur a donc sa propre taille (calé en haut à droite, liste max 272px = dossier + 10 lignes, rétrécit si la fenêtre est trop basse). À la 1re installation, l'utilisateur peut devoir agrandir une fois la fenêtre, ou masquer/réafficher le lecteur s'il apparaît grand en haut à gauche.
 11. La police de MSFS n'a pas le caractère « … » : `text-overflow: clip`, pas `ellipsis`.
 12. **Panneau masqué = panneau endormi** : MSFS arrête le JS du panneau quand il est fermé. Le panneau envoie `PANEL_HIDDEN` (événement `panelInactive` + bouton œil barré, qui ferme 900 ms après) ; le moteur suspend alors la détection de fin de vol (`panel_watchdog`). Limite connue et documentée : lecteur masqué en fin de vol → la musique continue jusqu'à la fermeture de MSFS (détection par nom de processus : `FlightSimulator.exe` / `FlightSimulator2024.exe`, via `tasklist` sous Windows et `/proc/*/cmdline` sous Linux).
+13. **MSFS 2024 et la position du panneau** : à la réouverture, le panneau revient ailleurs (souvent en miroir). Le JS ne voit pas la position (la vue est placée par MSFS : `left/top = 0`) et ne peut rien y faire. Piste non testée : ancrage `defaultRight` du `.spb`. Documenté dans les README.
+14. **Mise à jour** : `music_folder.txt` et le dossier `tracks` par défaut sont DANS le dossier du moteur (donc dans le dossier du mod) : supprimer l'ancien mod les efface. Les README le signalent.
 
 ## Licences
 - Moteur et scripts : GPL-3.0-or-later (mutagen est GPL) ; panneau et icônes : MIT ; icônes adaptées de Lucide (ISC) et Feather (MIT). Détails : `LICENSE.txt`, `THIRD_PARTY_NOTICES.txt`. Copyright (c) 2026 iky_tg.

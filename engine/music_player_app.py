@@ -20,10 +20,15 @@ import music_engine as eng   # traite aussi le mode "--pick-folder" (fenetre de 
 
 import os, sys, time, queue, base64, io, threading
 import tkinter as tk
-from tkinter import ttk, scrolledtext
+from tkinter import ttk
 import tkinter.font as tkfont
 import app_common as common
 from app_common import APP_TITLE, BLUE, DARK, GREY, DARKGREY, make_icon
+
+try:
+    import sv_ttk          # theme "Sun Valley" (style Windows 11, clair et sombre)
+except Exception:
+    sv_ttk = None
 
 pystray_error = ""
 try:
@@ -31,6 +36,20 @@ try:
 except Exception as e:     # pystray absent ou incompatible : la fenetre fonctionne quand meme
     pystray = None
     pystray_error = f"{type(e).__name__}: {e}"
+
+def system_theme():
+    """'dark' ou 'light' selon le mode de Windows (Parametres > Personnalisation > Couleurs)."""
+    if sys.platform.startswith("win"):
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+                light, _ = winreg.QueryValueEx(k, "AppsUseLightTheme")
+            return "light" if light else "dark"
+        except Exception:
+            pass
+    return "light"
+
 
 class App:
     def __init__(self, start_hidden=False):
@@ -55,7 +74,10 @@ class App:
         except Exception:
             pass
 
+        self.theme = None
+        self.theme_counter = 0
         self.build_ui()
+        self.apply_theme(system_theme())
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         try:
@@ -91,7 +113,8 @@ class App:
 
         btns = ttk.Frame(f)
         btns.pack(fill="x", pady=(12, 0))
-        self.toggle_btn = ttk.Button(btns, text="Stop engine", command=self.toggle_engine)
+        self.toggle_btn = ttk.Button(btns, text="Stop engine", command=self.toggle_engine,
+                                     style="Accent.TButton" if sv_ttk else "TButton")
         self.toggle_btn.pack(side="left")
         self.log_btn = ttk.Button(btns, text="Show logs", command=self.toggle_logs)
         self.log_btn.pack(side="left", padx=8)
@@ -102,19 +125,68 @@ class App:
         self.credit.pack(side="bottom", pady=(10, 0))
 
         self.hint_var = tk.StringVar()
-        ttk.Label(f, textvariable=self.hint_var, wraplength=480, justify="left",
-                  foreground="#8a6d00").pack(anchor="w", pady=(8, 0))
+        self.hint = ttk.Label(f, textvariable=self.hint_var, wraplength=480, justify="left",
+                              foreground="#8a6d00")
+        self.hint.pack(anchor="w", pady=(8, 0))
 
         self.log_frame = ttk.Frame(f)
-        self.log_box = scrolledtext.ScrolledText(self.log_frame, height=12, width=72, state="disabled",
-                                                 font="TkFixedFont", wrap="char")
-        self.log_box.pack(fill="both", expand=True)
+        self.log_box = tk.Text(self.log_frame, height=12, width=72, state="disabled",
+                               font="TkFixedFont", wrap="char", borderwidth=0, highlightthickness=0)
+        sb = ttk.Scrollbar(self.log_frame, orient="vertical", command=self.log_box.yview)
+        self.log_box.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        self.log_box.pack(side="left", fill="both", expand=True)
+
+    # ---------- theme clair / sombre (suit Windows) ----------
+    def apply_theme(self, mode):
+        if mode == self.theme:
+            return
+        self.theme = mode
+        dark = (mode == "dark")
+        if sv_ttk is not None:
+            try:
+                sv_ttk.set_theme(mode)
+            except Exception as e:
+                eng.log(f"Theme unavailable ({e})")
+        bg = ttk.Style().lookup("TFrame", "background") or ("#1c1c1c" if dark else "#fafafa")
+        try:
+            self.dot.config(background=bg)
+            self.hint.config(foreground="#e0b84a" if dark else "#8a6d00")
+            self.log_box.config(background="#202020" if dark else "#ffffff",
+                                foreground="#dddddd" if dark else "#1a1a1a",
+                                insertbackground="#dddddd" if dark else "#1a1a1a")
+        except Exception:
+            pass
+        self.set_title_bar(dark)
+
+    def set_title_bar(self, dark):
+        """Barre de titre sombre ou claire (Windows 10 version 2004 et plus, Windows 11)."""
+        if not sys.platform.startswith("win"):
+            return
+        try:
+            import ctypes
+            self.root.update_idletasks()
+            hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id())
+            value = ctypes.c_int(1 if dark else 0)
+            for attr in (20, 19):      # DWMWA_USE_IMMERSIVE_DARK_MODE (et ancienne valeur)
+                if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(value),
+                                                              ctypes.sizeof(value)) == 0:
+                    break
+            # petit redimensionnement pour que Windows redessine la barre de titre
+            w, h = self.root.winfo_width(), self.root.winfo_height()
+            if w > 1 and h > 1:
+                self.root.geometry(f"{w + 1}x{h}")
+                self.root.update_idletasks()
+                self.root.geometry("")       # puis la fenetre reprend sa taille naturelle
+        except Exception:
+            pass
 
     def toggle_logs(self):
         self.logs_visible = not self.logs_visible
         if self.logs_visible:
             self.log_frame.pack(fill="both", expand=True, pady=(10, 0))
             self.log_btn.config(text="Hide logs")
+            self.root.geometry("")
             self.log_box.see("end")
         else:
             self.log_frame.pack_forget()
@@ -246,6 +318,10 @@ class App:
                     return
         except queue.Empty:
             pass
+        self.theme_counter += 1
+        if self.theme_counter >= 4:            # toutes les 2 secondes
+            self.theme_counter = 0
+            self.apply_theme(system_theme())
         try:
             self.refresh()
         except tk.TclError:

@@ -18,6 +18,20 @@ When the panel shows "WS OK" in green, everything is connected.
 You can start the engine before or after the simulator.
 
 
+UPDATING FROM AN OLDER VERSION (2.0.x)
+--------------------------------------
+Do not copy the new files over the old ones: install the new version cleanly.
+1. Quit the old engine: right-click its icon near the clock, then "Quit".
+2. If you put your music in the "tracks" folder inside the old mod folder, move
+   it somewhere else first (for example to your Music folder).
+3. Delete the old folder "iky_tg-MusicPlayer" from Community (and from
+   Community2024 if you also put it there).
+4. Install the new version as described above.
+5. If you copied the engine (the "engine" folder or MusicPlayerEngine.exe) or a
+   shortcut to it somewhere else, delete that old copy and use the new one.
+6. Choose your music folder again with the "Folder" button of the panel.
+
+
 THE ENGINE WINDOW AND ICON
 --------------------------
 The engine is the small program that plays the music. It shows:
@@ -26,8 +40,11 @@ The engine is the small program that plays the music. It shows:
 - the current music folder and the number of tracks;
 - a "Show logs" button that displays the engine messages (useful if something fails).
 
+The window follows the light or dark mode of Windows. Only one engine can run
+at a time: starting it again simply brings its window to the front.
+
 Closing the window does NOT stop the music: the engine keeps running in the
-notification area. Right-click its icon:
+notification area. Click its icon to open the window, or right-click it:
 - Open ........ show the window again
 - Stop / Run engine ... stop the music and the connection, or start them again
 - Quit ........ close the engine completely
@@ -65,6 +82,9 @@ Folder icon ...................... choose another music folder
 
 TROUBLESHOOTING
 ---------------
+- Microsoft Flight Simulator 2024: when you hide the player and open it again,
+  it may come back at another place (often the opposite side of the screen).
+  Just drag it back by its title. This does not happen in MSFS 2020.
 - First installation or new version: the player may appear large, at the top
   left of the screen. Hide it (crossed-out eye) and open it again from the
   toolbar: it gets its normal size back.

@@ -11,9 +11,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-%PY% -c "import pystray, PIL, pygame, websockets" >nul 2>nul
+%PY% -c "import pystray, PIL, pygame, websockets, sv_ttk" >nul 2>nul
 if errorlevel 1 (
-  echo Missing module. Install them with: pip install pygame websockets mutagen pystray pillow
+  echo Missing module. Install them with: pip install pygame websockets mutagen pystray pillow sv-ttk
   pause
   exit /b 1
 )
@@ -29,7 +29,7 @@ if not exist engine\music_player_app.py (
 )
 set "ICON="
 if exist engine\MusicPlayer.ico set ICON=--icon "%CD%\engine\MusicPlayer.ico"
-%PY% -m PyInstaller --noconfirm --clean --onedir --windowed --name MusicPlayerEngine %ICON% --paths "%CD%\engine" --distpath dist --workpath build_tmp --specpath build_tmp --collect-submodules websockets --collect-submodules mutagen --collect-submodules pystray "%CD%\engine\music_player_app.py"
+%PY% -m PyInstaller --noconfirm --clean --onedir --windowed --name MusicPlayerEngine %ICON% --paths "%CD%\engine" --distpath dist --workpath build_tmp --specpath build_tmp --collect-submodules websockets --collect-submodules mutagen --collect-submodules pystray --collect-data sv_ttk "%CD%\engine\music_player_app.py"
 if errorlevel 1 (
   echo.
   echo BUILD ERROR. Copy the text above.

@@ -9,13 +9,17 @@ following open-source components. They keep their own licenses.
   mutagen ....... GPL-2.0-or-later ..... https://github.com/quodlibet/mutagen
   pystray ....... LGPL-3.0 ............. https://github.com/moses-palmer/pystray
   Pillow ........ MIT-CMU (HPND) ....... https://python-pillow.org
+  sv-ttk (Windows window theme) ... MIT ... https://github.com/rdbende/Sun-Valley-ttk-theme
+  PyGObject, GTK 3, XApp (Linux window and icon, installed from your
+  distribution, not included) ... LGPL-2.1-or-later ... https://pygobject.gnome.org
   Python and Tcl/Tk ... PSF license / Tcl license ... https://www.python.org
   PyInstaller (Windows package only) ... GPL-2.0 with the bootloader exception
                                          https://pyinstaller.org
 
 Source code and replacing libraries
 -----------------------------------
-- The source code of the engine (music_engine.py and music_player_app.py) is
+- The source code of the engine (music_engine.py, app_common.py,
+  music_player_app.py and music_player_gtk.py) is
   included in this package: in the folder "engine_source" (Windows) or
   "engine_linux" (Linux).
 - In the Windows package the libraries are kept as separate files inside the

@@ -5,8 +5,9 @@
 #
 # Il faut dans ce dossier :
 #   release/iky_tg-MusicPlayer/                  (version Windows, creee par build/make_release_windows.bat)
-#   release/iky_tg-MusicPlayer_Linux.tar.gz      (archive Linux, creee par build/make_release_linux.sh
-#                                                 sur le PC Linux puis copiee dans release/ ici)
+#   release/iky_tg-MusicPlayer_Linux.tar.gz      (FACULTATIF : archive Linux creee par build/make_release_linux.sh.
+#                                                 Si elle est absente, la partie Linux est prise directement
+#                                                 dans les fichiers du depot : tout peut se faire sous Windows.)
 import os, sys, shutil, tarfile, zipfile, time
 
 BASE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -32,8 +33,6 @@ if not os.path.isfile(os.path.join(WIN_DIR, "manifest.json")):
     fail("version Windows introuvable : " + WIN_DIR + "\nLancez d'abord build\\make_release_windows.bat.")
 if not os.path.isdir(os.path.join(WIN_DIR, "engine")):
     fail("le dossier 'engine' (programme Windows) est absent de " + WIN_DIR)
-if not os.path.isfile(TGZ):
-    fail("archive Linux introuvable : " + TGZ + "\nCreez-la avec build/make_release_linux.sh puis copiez-la dans le dossier release/.")
 
 # 1) copie de la version Windows
 if os.path.isdir(OUT_ROOT):
@@ -42,29 +41,56 @@ shutil.copytree(WIN_DIR, OUT_DIR)
 print("Version Windows copiee.")
 
 # 2) ajout de la partie Linux (dossier engine_linux + README Linux)
+LINUX_FILES = [
+    ("engine/music_engine.py", "engine_linux/music_engine.py"),
+    ("engine/app_common.py", "engine_linux/app_common.py"),
+    ("engine/music_player_app.py", "engine_linux/music_player_app.py"),
+    ("engine/music_player_gtk.py", "engine_linux/music_player_gtk.py"),
+    ("engine/MusicPlayer.png", "engine_linux/MusicPlayer.png"),
+    ("engine/linux/install.sh", "engine_linux/install.sh"),
+    ("engine/linux/start.sh", "engine_linux/start.sh"),
+    ("docs/README_linux.txt", "README_linux.txt"),
+]
 added = 0
-with tarfile.open(TGZ, "r:gz") as tf:
-    for m in tf.getmembers():
-        parts = m.name.split("/")
-        if parts[0] != NAME or ".." in parts or m.name.startswith("/"):
-            continue
-        rel = "/".join(parts[1:])
-        if m.isdir():
-            continue
-        if not m.isfile():
-            continue
-        if rel.startswith("engine_linux/"):
-            target = os.path.join(OUT_DIR, *rel.split("/"))
-        elif rel == "README.txt":
-            target = os.path.join(OUT_DIR, "README_linux.txt")
-        else:
-            continue
+if os.path.isfile(TGZ):
+    print("Partie Linux prise dans " + TGZ)
+    with tarfile.open(TGZ, "r:gz") as tf:
+        for m in tf.getmembers():
+            parts = m.name.split("/")
+            if parts[0] != NAME or ".." in parts or m.name.startswith("/"):
+                continue
+            rel = "/".join(parts[1:])
+            if m.isdir() or not m.isfile():
+                continue
+            if rel.startswith("engine_linux/"):
+                target = os.path.join(OUT_DIR, *rel.split("/"))
+            elif rel == "README.txt":
+                target = os.path.join(OUT_DIR, "README_linux.txt")
+            else:
+                continue
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with tf.extractfile(m) as src, open(target, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            added += 1
+else:
+    print("Partie Linux prise directement dans le depot.")
+    for src_rel, dst_rel in LINUX_FILES:
+        src = os.path.join(BASE, *src_rel.split("/"))
+        if not os.path.isfile(src):
+            fail("fichier Linux manquant : " + src_rel)
+        target = os.path.join(OUT_DIR, *dst_rel.split("/"))
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with tf.extractfile(m) as src, open(target, "wb") as dst:
-            shutil.copyfileobj(src, dst)
+        if src_rel.endswith(".sh"):
+            # scripts Linux : fins de ligne Unix obligatoires (meme si le depot a ete recupere sous Windows)
+            with open(src, "rb") as f:
+                data = f.read().replace(b"\r\n", b"\n")
+            with open(target, "wb") as f:
+                f.write(data)
+        else:
+            shutil.copyfile(src, target)
         added += 1
 if added == 0 or not os.path.isfile(os.path.join(OUT_DIR, "engine_linux", "install.sh")):
-    fail("la partie Linux n'a pas pu etre extraite de " + TGZ)
+    fail("la partie Linux n'a pas pu etre ajoutee")
 print("Partie Linux ajoutee (" + str(added) + " fichiers).")
 
 # 3) une phrase en tete du README Windows pour orienter les utilisateurs Linux

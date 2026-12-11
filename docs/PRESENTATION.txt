@@ -3,6 +3,22 @@
  Windows and Linux (Proton)
 ==========================================================
 
+WHAT'S NEW IN 2.1.0
+- Frameless player: no simulator frame around it. Drag it by its title
+  "MUSIC PLAYER"; it can be placed right against the edge of the screen.
+- New "hide" button (crossed-out eye); the music keeps playing.
+- Clicks now go through to the cockpit controls around the player.
+- Track list of 10 lines, one title per line; long titles scroll when you point
+  at them. Clicking a track no longer makes the list jump.
+- The music pauses by itself when the flight ends (crash, back to the menu)
+  while the player is visible, and when the simulator is closed.
+- Only one engine can run at a time.
+- New engine windows: Sun Valley theme on Windows and GTK 3 on Linux, both
+  following the light / dark mode of the system. On Linux Mint, the main mouse
+  button on the icon opens the window and the other button opens the menu.
+- UPDATING: delete the old folder from Community before installing the new
+  version (on Linux, run install.sh again). See the README.
+
 SHORT DESCRIPTION
 Play your own MP3, OGG, WAV and FLAC files without leaving the simulator. A
 toolbar panel gives you playlist, progress bar, shuffle, repeat, volume and a
@@ -48,8 +64,12 @@ GOOD TO KNOW
   program is unsigned). Click "More info", then "Run anyway". Some antivirus
   tools may flag programs built with PyInstaller: this is a known false positive.
 - Linux: on GNOME, notification-area icons need the "AppIndicator and
-  KStatusNotifierItem Support" extension. In the notification-area menu on Linux
-  both left and right clicks open the same menu.
+  KStatusNotifierItem Support" extension.
+- MSFS 2024: after hiding the player and opening it again, it may come back at
+  another place of the screen. Just drag it back by its title.
+- First installation: if the list shows fewer than 10 tracks, drag the bottom
+  edge of the player down once; if the player appears large at the top left,
+  hide it and open it again.
 
 CREDITS AND LICENSES
 - Author: iky_tg (concept, design decisions and testing on Windows and Linux).
@@ -57,5 +77,6 @@ CREDITS AND LICENSES
   programming experience and wants to be transparent about it.
 - Companion program: GNU GPL v3 or later (source code included in the package).
 - Simulator panel and icons: MIT license.
-- Uses pygame, websockets, mutagen, pystray and Pillow; some icons adapted from
+- Uses pygame, websockets, mutagen, pystray, Pillow and sv-ttk (GTK 3 on Linux);
+  some icons adapted from
   Lucide. See THIRD_PARTY_NOTICES.txt in the package.
