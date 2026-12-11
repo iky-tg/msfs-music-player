@@ -2,17 +2,18 @@
 
 Notes pour le mainteneur (iky_tg) et pour toute future session Claude : tout ce qu'il faut savoir pour reprendre le projet sans relire l'historique.
 
+## Organisation des dossiers (règle à respecter)
+- **`~/Projets/msfs-music-player` (Linux) est l'UNIQUE référence** : on modifie le code uniquement ici, puis `git add/commit/push` vers GitHub (`iky-tg/msfs-music-player`).
+- **Windows = atelier temporaire** : seulement pour fabriquer l'`.exe` et l'archive de release. On télécharge le zip GitHub à jour, on fabrique, on publie, puis on SUPPRIME ce dossier. On n'y modifie jamais rien.
+- Les archives publiées sont conservées sur GitHub (page Releases) : inutile d'en garder des copies ailleurs. `release/` (ignoré par Git) ne sert qu'à fabriquer.
+- `Community` / `Community2024` = installations pour jouer, pas le projet.
+- Le projet SDK d'origine (`E:\msfs-musicplayer`) a été supprimé : pour recompiler le `.spb`, recréer un projet SDK dans `sdk/` à partir de `sdk/iky_musicplayer.xml` et `sdk/iky-tg-musicplayer.xml`.
+
 ## État du projet
-- Version 2.0.0 publiée (flightsim.to + GitHub Releases), zip dans `release/iky_tg-MusicPlayer.zip`.
-- **Version 2.1.0 en cours** (pas encore publiée). Fait et testé :
-  - compagnon : une seule instance à la fois (testé Linux) ;
-  - compagnon Linux en GTK3 (`engine/music_player_gtk.py`) : thème du bureau, mode sombre/clair, ligne de crédit, icône XApp (bouton principal = ouvrir, autre bouton = menu) ;
-  - panneau MSFS 2020 : sans cadre, déplacement par le titre, bouton « masquer » (œil barré), calé à droite, liste 10 lignes (1 titre par ligne, défilement au survol), clics qui passent sous le lecteur.
-  - pause automatique : fin de vol avec lecteur visible (panneau silencieux 8 s), fermeture de MSFS 2020/2024 (vérifiée toutes les 5 s) ; lecteur masqué = musique continue (testé Linux/MSFS 2020).
-  - fenêtre Windows (`music_player_app.py`) : thème Sun Valley (`sv-ttk`), suit le mode sombre/clair de Windows (registre + barre de titre DWM), crédit ; testée et exe fabriqué sous Windows ;
-  - panneau testé dans MSFS 2024 (Windows) : OK, sauf position non retenue (voir piège 13).
-- Version `2.1.0` dans `mod/manifest.json` ; README (Windows/Linux) avec section « UPDATING FROM AN OLDER VERSION » ; PRESENTATION.txt avec « WHAT'S NEW IN 2.1.0 » ; THIRD_PARTY_NOTICES complété (sv-ttk, PyGObject/GTK/XApp).
-- **Reste à faire** : fabriquer la release 2.1.0, entièrement sous Windows à partir du zip GitHub : `build\build_windows.bat`, `build\make_release_windows.bat`, puis `python build\make_combined_release.py` (la partie Linux est prise directement dans le dépôt si l'archive `_Linux.tar.gz` est absente), tester comme un nouvel utilisateur, publier (flightsim.to + GitHub Releases).
+- **Version 2.1.0 publiée** (12/12/2026) sur GitHub Releases (tag `v2.1.0`) et flightsim.to (description en Markdown, champ IA rempli). Testée : MSFS 2020 (Windows, Linux/Proton), MSFS 2024 (Windows ; Linux pour la 2.0).
+- Contenu de la 2.1.0 : panneau sans cadre (déplacement par le titre, calé à droite, bouton « masquer », liste 10 lignes avec défilement au survol, clics qui passent sous le lecteur) ; pause automatique (fin de vol lecteur visible, fermeture de MSFS) ; une seule instance du compagnon ; fenêtre Windows Sun Valley et fenêtre Linux GTK3 qui suivent le mode sombre/clair ; icône XApp sous Cinnamon (bouton principal = ouvrir).
+- **Bug connu (non corrigé)** : parfois, la musique continue au retour au menu alors que le lecteur était affiché. Explication probable : en fin de vol, MSFS ferme lui-même les panneaux ouverts → `panelInactive` → le panneau envoie `PANEL_HIDDEN` → le moteur suspend la détection de fin de vol. Selon l'ordre des messages, l'un ou l'autre l'emporte. Piste : distinguer une fermeture par l'utilisateur (œil barré / clic sur l'icône) d'une fermeture par MSFS.
+- **À faire** : nouvelles captures d'écran pour flightsim.to (lecteur sans cadre, liste, fenêtres du compagnon sombre/clair, fenêtre GTK).
 - **Idées pour la suite** : application EFB pour MSFS 2024 (SDK 2024, JS/JSX) ; essai d'ancrage `defaultLeft` au lieu de `defaultRight` dans `sdk/iky_musicplayer.xml` (recompiler le `.spb`).
 
 ## Architecture
