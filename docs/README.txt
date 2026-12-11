@@ -55,6 +55,9 @@ Shuffle and repeat ............... repeat has three states: off, all tracks, one
 Progress bar ..................... click or drag to move inside the track
 Volume ........................... slider with the speaker icon
 List / lyrics .................... buttons at the top right of the panel
+Eye (crossed out) ................ hide the player (open it again with its
+                                   toolbar icon; the music keeps playing)
+Move the player .................. drag its title "MUSIC PLAYER"
 Sleep timer (moon) ............... each click: 15 min, 30 min, 60 min, off
 Scan (circular arrows) ........... re-read the music folder
 Folder icon ...................... choose another music folder
@@ -62,8 +65,16 @@ Folder icon ...................... choose another music folder
 
 TROUBLESHOOTING
 ---------------
+- First installation or new version: the player may appear large, at the top
+  left of the screen. Hide it (crossed-out eye) and open it again from the
+  toolbar: it gets its normal size back.
+- The track list shows fewer than 10 tracks or the player looks cut at the
+  bottom: the simulator window is too small. Drag the bottom edge of the
+  player down once; the simulator remembers the size.
 - "WS KO" in the panel: the engine is not running, or it was stopped from its
   icon. Start "Start Music Player.bat", or right-click the icon and choose "Run engine".
+- Starting the engine a second time only brings its window to the front:
+  only one copy can run at a time.
 - "Engine error: port 8765 is not available": another copy of the engine is
   already running. Look for its icon in the notification area and quit it.
 - No sound: check the Windows volume mixer and the panel volume slider.

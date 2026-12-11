@@ -75,6 +75,7 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.bind('btn-folder',     function () { self.cmd('CHOOSE_FOLDER'); });
         this.bind('btn-playlist',   function () { self.togglePlaylist(); });
         this.bind('btn-lyrics',     function () { self.toggleLyrics(); });
+        this.bind('btn-hide',       function () { self.hidePanel(); });
 
         var vol = document.getElementById('volume-slider');
         if (vol) {
@@ -85,6 +86,13 @@ class IngamePanelMusicPlayer extends MP_BASE {
 
         this.setupSeekBar();
         this.setupMarquee();
+
+        // Sans cadre : le cadre de MSFS est masque ; sa barre de titre, invisible, est placee
+        // par-dessus le titre "MUSIC PLAYER" du lecteur pour servir de poignee de deplacement
+        var panel = document.getElementById('MusicPlayerPanel');
+        if (panel) panel.classList.add('mp-frameless');
+        this.placeDragHandle();
+        setInterval(function () { self.placeDragHandle(); }, 500);
 
         this.pollTimer = setInterval(function () { self.pollState(); }, 1000);
         this.cmd('SCAN');
@@ -104,7 +112,36 @@ class IngamePanelMusicPlayer extends MP_BASE {
         span.style.whiteSpace = 'nowrap';
         span.style.animation = 'none';
         this.mq = { text: '', x: 0, phase: 0, wait: 0 };
-        setInterval(function () { self.marqueeTick(span, box); }, 40);
+        setInterval(function () { self.marqueeTick(span, box); self.itemMarqueeTick(); }, 40);
+    }
+
+    // Liste des titres : un titre trop long (coupe avec "...") defile quand la souris passe dessus
+    startItemMarquee(li, span) {
+        if (this.lmq) this.stopItemMarquee(this.lmq.li, this.lmq.span);
+        li.classList.add('mq');
+        this.lmq = { li: li, span: span, x: 0, phase: 0, wait: 15 };
+    }
+
+    stopItemMarquee(li, span) {
+        li.classList.remove('mq');
+        span.style.transform = 'translateX(0px)';
+        if (this.lmq && this.lmq.li === li) this.lmq = null;
+    }
+
+    itemMarqueeTick() {
+        var m = this.lmq;
+        if (!m) return;
+        var visible = m.li.clientWidth - 16;              // largeur utile (padding 8px de chaque cote)
+        var overflow = m.span.offsetWidth - visible;
+        if (overflow <= 1) return;
+        if (m.wait > 0) { m.wait--; return; }
+        if (m.phase === 0) {
+            m.x += 1;
+            if (m.x >= overflow + 6) { m.phase = 1; m.wait = 40; }
+        } else {
+            m.x = 0; m.phase = 0; m.wait = 40;
+        }
+        m.span.style.transform = 'translateX(' + (-m.x) + 'px)';
     }
 
     marqueeTick(span, box) {
@@ -308,10 +345,15 @@ class IngamePanelMusicPlayer extends MP_BASE {
                     listEl.appendChild(head);
                 }
                 var li = document.createElement('li');
-                li.textContent = i + '. ' + (info ? (this.trackLabel(info.title, info.artist) || '--') : '--');
-                (function (idx) {
-                    li.addEventListener('click', function () { self.cmd('PLAYTRACK', idx); });
-                })(i);
+                var label = document.createElement('span');
+                label.className = 'mp-t';
+                label.textContent = i + '. ' + (info ? (this.trackLabel(info.title, info.artist) || '--') : '--');
+                li.appendChild(label);
+                (function (idx, item, lab) {
+                    item.addEventListener('click', function () { self.cmd('PLAYTRACK', idx); });
+                    item.addEventListener('mouseenter', function () { self.startItemMarquee(item, lab); });
+                    item.addEventListener('mouseleave', function () { self.stopItemMarquee(item, lab); });
+                })(i, li, label);
                 listEl.appendChild(li);
                 this.trackItems.push(li);
             }
@@ -340,12 +382,16 @@ class IngamePanelMusicPlayer extends MP_BASE {
         }
     }
 
-    // Fait defiler la liste pour montrer la piste en cours
+    // Fait defiler la liste pour montrer la piste en cours, seulement si elle n'est pas
+    // deja visible (un clic sur une piste affichee ne fait pas bouger la liste)
     scrollToCurrent() {
         if (!this.isPlaylistVisible) return;
         var view = document.getElementById('playlist-view');
         var cur = this.trackItems[this.state.current_track - 1];
         if (!view || !cur) return;
+        var vr = view.getBoundingClientRect();
+        var cr = cur.getBoundingClientRect();
+        if (cr.top >= vr.top && cr.bottom <= vr.bottom) return;
         view.scrollTop = Math.max(0, cur.offsetTop - view.clientHeight / 2 + cur.offsetHeight / 2);
     }
 
@@ -366,6 +412,31 @@ class IngamePanelMusicPlayer extends MP_BASE {
         var btn = document.getElementById('btn-lyrics');
         if (btn) btn.classList.toggle('active', this.isLyricsVisible);
         if (this.isLyricsVisible && this.isPlaylistVisible) this.togglePlaylist();
+    }
+
+    // Masque le lecteur, comme le bouton "fermer" de MSFS (on le rouvre avec l'icone de la barre d'outils)
+    hidePanel() {
+        var panel = document.getElementById('MusicPlayerPanel');
+        if (panel && typeof panel.closePanel === 'function') {
+            try { panel.closePanel(); } catch (e) {}
+        }
+    }
+
+    // Place la barre de titre MSFS (invisible) exactement sur le titre du lecteur
+    placeDragHandle() {
+        var panel = document.getElementById('MusicPlayerPanel');
+        var title = document.querySelector('#MusicPlayerUI_Template .player-title');
+        if (!panel || !title) return;
+        var header = panel.querySelector('ingame-ui-header');
+        if (!header) return;
+        var pr = panel.getBoundingClientRect();
+        var tr = title.getBoundingClientRect();
+        if (!tr.width) return;
+        var st = header.style;
+        st.left = Math.round(tr.left - pr.left) + 'px';
+        st.top = Math.round(tr.top - pr.top) + 'px';
+        st.width = Math.round(tr.width) + 'px';
+        st.height = st.minHeight = st.maxHeight = Math.round(tr.height + 4) + 'px';
     }
 
     trackLabel(title, artist) {

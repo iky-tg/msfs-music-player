@@ -68,7 +68,7 @@
     flex: 1;
     overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     font-size: 13px;
 }
 
@@ -143,7 +143,7 @@
 
 #playlist-view, #lyrics-view {
     margin-top: 8px;
-    max-height: 150px;
+    max-height: 272px;   /* titre de dossier + 10 morceaux (24px par ligne, + 8px de marge) */
     overflow-y: auto;
     border-top: 1px solid #1a2a3a;
     padding-top: 8px;
@@ -156,6 +156,11 @@
 #track-list li {
     padding: 4px 8px;
     font-size: 12px;
+    line-height: 16px;
+    height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
     cursor: pointer;
     border-radius: 3px;
 }
@@ -217,4 +222,90 @@
     margin-top: 6px;
     font-size: 10px;
     color: #ffb74d;
+}
+
+
+/* --- Sans cadre : pas de cadre MSFS ; on deplace le lecteur en tirant son titre --- */
+#MusicPlayerPanel.mp-frameless {
+    padding: 0 !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+/* la barre de titre MSFS devient une poignee invisible, placee sur le titre (voir placeDragHandle) */
+#MusicPlayerPanel.mp-frameless ingame-ui-header {
+    position: absolute !important;
+    z-index: 20;
+    margin: 0 !important;
+    background: transparent !important;
+    opacity: 0.01 !important;
+    cursor: move;
+}
+/* pas de boutons MSFS invisibles (reduire, epingler, fermer) dans la poignee */
+#MusicPlayerPanel.mp-frameless ingame-ui-header .action-list {
+    display: none !important;
+}
+#MusicPlayerPanel.mp-frameless .player-title {
+    cursor: move;
+}
+/* taille fixe : on supprime les poignees de redimensionnement de MSFS */
+#MusicPlayerPanel.mp-frameless .resizeBottom,
+#MusicPlayerPanel.mp-frameless .resize-handle,
+#MusicPlayerPanel.mp-frameless .resize-handle__corner,
+#MusicPlayerPanel.mp-frameless .resize-handle__y,
+#MusicPlayerPanel.mp-frameless .resize-handle__x-left,
+#MusicPlayerPanel.mp-frameless .resize-handle__x-right {
+    display: none !important;
+    pointer-events: none !important;
+}
+
+/* --- Le lecteur garde sa largeur et se cale en haut a droite de la fenetre MSFS
+       (on peut ainsi le coller au bord droit de l'ecran). Sa liste affiche au plus
+       10 lignes, moins si la fenetre est trop basse : le lecteur n'est jamais coupe. --- */
+#MusicPlayerPanel .ingameUiContent,
+#MusicPlayerPanel .ingameUiWrapper {
+    min-height: 0 !important;
+}
+#MusicPlayerPanel #MusicPlayerUI_Template {
+    flex-grow: 0 !important;
+    flex-shrink: 1;
+    align-self: flex-end;
+    margin-left: auto;
+    min-height: 0;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+#MusicPlayerPanel #MusicPlayerUI_Template > * {
+    flex-shrink: 0;
+}
+#MusicPlayerPanel #MusicPlayerUI_Template > #playlist-view,
+#MusicPlayerPanel #MusicPlayerUI_Template > #lyrics-view {
+    flex: 0 1 auto;
+    min-height: 0;
+}
+
+/* --- Clics : la fenetre MSFS laisse passer la souris, seul le lecteur la capte --- */
+#MusicPlayerPanel.mp-frameless,
+#MusicPlayerPanel.mp-frameless .ingameUiContent,
+#MusicPlayerPanel.mp-frameless .ingameUiWrapper {
+    pointer-events: none !important;
+}
+#MusicPlayerPanel.mp-frameless #MusicPlayerUI_Template,
+#MusicPlayerPanel.mp-frameless ingame-ui-header {
+    pointer-events: auto !important;
+}
+
+/* --- Liste : un titre par ligne, coupe avec "..." ; defile au survol (voir itemMarqueeTick) --- */
+#track-list li .mp-t {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+}
+#track-list li.mq .mp-t {
+    display: inline-block;
+    overflow: visible;
+    text-overflow: clip;
 }

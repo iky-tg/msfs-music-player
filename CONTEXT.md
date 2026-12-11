@@ -3,11 +3,16 @@
 Notes pour le mainteneur (iky_tg) et pour toute future session Claude : tout ce qu'il faut savoir pour reprendre le projet sans relire l'historique.
 
 ## État du projet
-- **Projet terminé.** Mod fonctionnel et testé : MSFS 2020 et MSFS 2024 (dossiers `Community` et `Community2024`), sous Windows et sous Linux/Proton.
-- Version du paquet : 2.0.0 (`mod/manifest.json`).
-- Version 2.0.0 publiée sur flightsim.to et dans GitHub Releases.
-- Zip diffusé : `release/iky_tg-MusicPlayer.zip`.
-- Plus rien à faire, sauf nouvelles idées ou retours d'utilisateurs.
+- Version 2.0.0 publiée (flightsim.to + GitHub Releases), zip dans `release/iky_tg-MusicPlayer.zip`.
+- **Version 2.1.0 en cours** (pas encore publiée). Fait et testé :
+  - compagnon : une seule instance à la fois (testé Linux) ;
+  - compagnon Linux en GTK3 (`engine/music_player_gtk.py`) : thème du bureau, mode sombre/clair, ligne de crédit, icône XApp (bouton principal = ouvrir, autre bouton = menu) ;
+  - panneau MSFS 2020 : sans cadre, déplacement par le titre, bouton « masquer » (œil barré), calé à droite, liste 10 lignes (1 titre par ligne, défilement au survol), clics qui passent sous le lecteur.
+- **Reste à faire pour 2.1.0** :
+  1. fenêtre Windows (`music_player_app.py`) : thème Sun Valley (`sv-ttk`) + `darkdetect` (mode sombre/clair), ligne de crédit déjà ajoutée ;
+  2. tests Windows : une seule instance, nouvelle fenêtre, panneau ; tester aussi le panneau dans MSFS 2024 ;
+  3. version `2.1.0` dans `mod/manifest.json` ; mettre à jour THIRD_PARTY_NOTICES (sv-ttk, darkdetect, PyGObject/GTK) ;
+  4. fabriquer et publier la release (README déjà mis à jour : bouton masquer, déplacement, problèmes de taille à la 1re installation).
 
 ## Architecture
 ```
@@ -15,7 +20,8 @@ Panneau MSFS (mod/html_ui/...)  --WebSocket JSON-->  moteur Python (engine/music
 ```
 - **Panneau** : `MusicPlayerUI.html/.css/.js`. Le HTML contient `<ingamepanel-custom><ingame-ui panel-id="PANEL_MUSIC_PLAYER">`. Le JS définit une classe qui étend `TemplateElement`, enregistrée avec `customElements.define('ingamepanel-custom', ...)` et appelle `checkAutoload()`.
 - **Déclaration du panneau** : `sdk/iky_musicplayer.xml` (`InGamePanels.InGamePanelDefinition id="PANEL_MUSIC_PLAYER" ... icon="ICON_TOOLBAR_MUSIC"`) compilé par le SDK en `mod/InGamePanels/musicplayer.spb`. Le `.spb` ne contient PAS le JS (le JS est chargé depuis `html_ui`).
-- **Moteur** : `music_engine.py` (pygame.mixer + serveur `websockets` sur `ws://127.0.0.1:8765`). `music_player_app.py` ajoute la fenêtre tkinter, l'icône de zone de notification (pystray), la ligne d'état, le journal, l'option `--minimized`.
+- **Moteur** : `music_engine.py` (pygame.mixer + serveur `websockets` sur `ws://127.0.0.1:8765`).
+- **Fenêtres du compagnon (DEUX fichiers, penser à modifier les deux)** : `music_player_app.py` (tkinter + pystray, Windows ; aussi secours Linux si GTK absent) et `music_player_gtk.py` (GTK3, Linux, lancé par `start.sh`). Le commun est dans `app_common.py` : version, crédit, icône, verrou une seule instance (port local 8764), textes d'état.
 
 ### Protocole WebSocket
 Une connexion par commande (one-shot) : le panneau envoie `{"action": "...", "value": ...}` et reçoit l'état.
@@ -37,6 +43,9 @@ L'état contient notamment `library_version`, `message`, `playlist` (titre, arti
 6. **Pas d'exécutable PyInstaller sous Linux** : on installe via `engine/linux/install.sh` (venv dans `~/.local/share/music-player-engine/venv`, entrée .desktop) et on lance via `start.sh`.
 7. **Ne jamais diffuser de musique** : les scripts de release suppriment `music_folder.txt` et `tracks`.
 8. Fichier XML du panneau en encodage Windows-1252.
+9. **Panneau sans cadre (MSFS 2020)** : `panelInvisible` rend TOUT le panneau invisible (ce n'est pas un mode sans cadre). On utilise notre propre classe `mp-frameless` (CSS) : fond transparent, `pointer-events: none` sur la fenêtre et `auto` sur le lecteur (les clics passent dessous), barre de titre MSFS invisible placée sur le titre du lecteur (`placeDragHandle`) pour le déplacer, boutons de la barre MSFS masqués. Fermeture via `panel.closePanel()` (bouton œil barré).
+10. **Taille de la fenêtre du panneau** : décidée et mémorisée par MSFS. `UPDATE_PANEL_HEIGHT` et `UPDATE_PANEL_RECT` envoyés depuis le JS sont ignorés ; changer `resize` en JS inverse les sens. Le lecteur a donc sa propre taille (calé en haut à droite, liste max 272px = dossier + 10 lignes, rétrécit si la fenêtre est trop basse). À la 1re installation, l'utilisateur peut devoir agrandir une fois la fenêtre, ou masquer/réafficher le lecteur s'il apparaît grand en haut à gauche.
+11. La police de MSFS n'a pas le caractère « … » : `text-overflow: clip`, pas `ellipsis`.
 
 ## Licences
 - Moteur et scripts : GPL-3.0-or-later (mutagen est GPL) ; panneau et icônes : MIT ; icônes adaptées de Lucide (ISC) et Feather (MIT). Détails : `LICENSE.txt`, `THIRD_PARTY_NOTICES.txt`. Copyright (c) 2026 iky_tg.
