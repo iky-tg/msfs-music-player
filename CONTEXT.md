@@ -7,6 +7,7 @@ Notes pour le mainteneur (iky_tg) et pour toute future session Claude : tout ce 
 - **Windows = atelier temporaire** : seulement pour fabriquer l'`.exe` et l'archive de release. On télécharge le zip GitHub à jour, on fabrique, on publie, puis on SUPPRIME ce dossier. On n'y modifie jamais rien.
 - Les archives publiées sont conservées sur GitHub (page Releases) : inutile d'en garder des copies ailleurs. `release/` (ignoré par Git) ne sert qu'à fabriquer.
 - `Community` / `Community2024` = installations pour jouer, pas le projet.
+- **Installation perso (Linux)** : le mod 2.1.0 est dans le stock du MSFS Addon Linker, lié dans le `Community` de MSFS 2020 et de MSFS 2024 (une seule copie, un seul réglage de dossier de musique). L'entrée « Music Player Engine » du menu pointe vers `Community/iky_tg-MusicPlayer/engine_linux/start.sh` (via le lien 2020) : si le lien 2020 est retiré, relancer `bash install.sh` depuis `engine_linux` dans le stock.
 - Le projet SDK d'origine (`E:\msfs-musicplayer`) a été supprimé : pour recompiler le `.spb`, recréer un projet SDK dans `sdk/` à partir de `sdk/iky_musicplayer.xml` et `sdk/iky-tg-musicplayer.xml`.
 
 ## État du projet
