@@ -16,7 +16,7 @@
 # Music Player - fenetre du moteur + icone dans la zone de notification (Windows et Linux)
 import music_engine as eng   # traite aussi le mode "--pick-folder" (fenetre de choix de dossier)
 
-import os, sys, time, queue, base64, io, threading
+import os, sys, time, queue, base64, io, threading, socket
 import tkinter as tk
 from tkinter import ttk, scrolledtext
 import tkinter.font as tkfont
@@ -30,6 +30,56 @@ except Exception as e:     # pystray absent ou incompatible : la fenetre fonctio
     pystray_error = f"{type(e).__name__}: {e}"
 
 APP_TITLE = "Music Player Engine"
+
+# ---------- une seule instance a la fois ----------
+# La premiere instance reserve un petit port local (LOCK_PORT). Si une deuxieme
+# instance est lancee, elle ne peut pas reserver ce port : elle demande alors a la
+# premiere d'afficher sa fenetre, puis elle se ferme.
+LOCK_PORT = 8764
+LOCK_HELLO = b"MUSICPLAYER_SHOW"
+LOCK_REPLY = b"MUSICPLAYER_OK"
+
+
+def acquire_single_instance():
+    """Renvoie le socket de verrou si on est la premiere instance, sinon None."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform.startswith("win") and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    try:
+        s.bind(("127.0.0.1", LOCK_PORT))
+        s.listen(5)
+        return s
+    except OSError:
+        s.close()
+        return None
+
+
+def ask_running_instance_to_show():
+    """Demande a l'instance deja ouverte d'afficher sa fenetre. True si elle a repondu."""
+    try:
+        with socket.create_connection(("127.0.0.1", LOCK_PORT), timeout=2) as c:
+            c.sendall(LOCK_HELLO)
+            return c.recv(64).startswith(LOCK_REPLY)
+    except OSError:
+        return False
+
+
+def serve_single_instance(lock_sock, cmdq):
+    """Thread : ecoute les autres instances et affiche la fenetre quand elles le demandent."""
+    while True:
+        try:
+            conn, _ = lock_sock.accept()
+        except OSError:
+            return
+        try:
+            conn.settimeout(2)
+            if conn.recv(64).startswith(LOCK_HELLO):
+                conn.sendall(LOCK_REPLY)
+                cmdq.put("show")
+        except OSError:
+            pass
+        finally:
+            conn.close()
 BLUE, DARK, GREY, DARKGREY = "#4fc3f7", "#1a2a3a", "#9e9e9e", "#3a3a3a"
 
 
@@ -299,7 +349,16 @@ def main():
             ctypes.windll.shcore.SetProcessDpiAwareness(1)   # texte net sur ecrans haute resolution
         except Exception:
             pass
+    lock_sock = acquire_single_instance()
+    if lock_sock is None:
+        if ask_running_instance_to_show():
+            # une instance tourne deja : on affiche sa fenetre et on s'arrete ici
+            os._exit(0)
+        # le port est pris par un autre programme : on demarre quand meme
+        eng.log(f"Single-instance check skipped (port {LOCK_PORT} used by another program)")
     app = App(start_hidden=("--minimized" in sys.argv))
+    if lock_sock is not None:
+        threading.Thread(target=serve_single_instance, args=(lock_sock, app.cmdq), daemon=True).start()
     app.run()
     os._exit(0)
 
