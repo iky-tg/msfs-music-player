@@ -62,8 +62,16 @@ L'état contient notamment `library_version`, `message`, `playlist` (titre, arti
 `Community` et `Community2024` coexistent (depuis la Sim Update 4). MSFS 2024 lit les deux ; `Community2024` est réservé à 2024. Chemin Steam 2024 sous Windows : `%APPDATA%\Microsoft Flight Simulator 2024\Packages\`.
 
 ## Fabriquer une release
-Voir la section « Build the release » de `README.md`. Résumé : `build\build_windows.bat` puis `build\make_release_windows.bat` (Windows), `bash build/make_release_linux.sh` (Linux), puis `python build/make_combined_release.py`.
-Le script combiné crée le zip dans `release/combined/` ; le zip final de la version publiée est rangé dans `release/iky_tg-MusicPlayer.zip`.
+Voir la section « Build the release » de `README.md`. Tout se fait sous Windows à partir du zip GitHub : `build\build_windows.bat`, `build\make_release_windows.bat`, puis `python build\make_combined_release.py` → `release\combined\iky_tg-MusicPlayer.zip`.
+
+**Checklist à chaque nouvelle version** :
+1. numéro de version dans `mod/manifest.json` ET `engine/app_common.py` (`APP_VERSION`) ;
+2. `README.md` (page GitHub) : « Current version », « What's new », limitations ;
+3. `docs/README.txt` et `docs/README_linux.txt` (consignes de mise à jour si besoin) ;
+4. `docs/PRESENTATION.txt` (« What's new ») et description flightsim.to (en Markdown) ;
+5. `THIRD_PARTY_NOTICES.txt` si nouvelle bibliothèque ;
+6. ce fichier CONTEXT.md ;
+7. fabriquer, tester comme un nouvel utilisateur, publier (GitHub Releases + flightsim.to), puis supprimer le dossier de travail Windows.
 
 ## Fichiers ajoutés à la main (fait)
 - `mod/InGamePanels/musicplayer.spb` : présent.
