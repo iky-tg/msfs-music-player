@@ -3,27 +3,27 @@
         {
             "path": "html_ui/icons/toolbar/ICON_TOOLBAR_MUSIC.svg",
             "size": 460,
-            "date": 134410428620000000
+            "date": 134422642227948576
         },
         {
             "path": "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.css",
             "size": 7142,
-            "date": 134414587409742496
+            "date": 134422642227945520
         },
         {
             "path": "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.html",
             "size": 6687,
-            "date": 134414566159847184
+            "date": 134422642227946384
         },
         {
             "path": "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.js",
-            "size": 19839,
-            "date": 134414617606564432
+            "size": 21076,
+            "date": 134422642832319248
         },
         {
             "path": "InGamePanels/musicplayer.spb",
             "size": 675,
-            "date": 134410433656361488
+            "date": 134422642227945120
         }
     ]
 }

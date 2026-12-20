@@ -121,6 +121,7 @@ message_until = 0.0
 last_client_time = 0.0   # derniere fois qu'un panneau a parle au moteur
 PANEL_TIMEOUT = 8.0      # sans nouvelles du panneau pendant ce temps : vol termine ou simulateur ferme
 panel_hidden = False     # le panneau a signale qu'il est masque (il ne donne alors plus de nouvelles)
+panel_msg_t = 0       # heure (cote panneau, en ms) du message le plus recent recu du panneau
 last_sim_check = 0.0
 SIM_EXE_NAMES = ("flightsimulator.exe", "flightsimulator2024.exe")
 library_truncated = False
@@ -428,16 +429,29 @@ def on_track_end():
 
 def handle_command(cmd):
     global sleep_index, sleep_deadline, choosing_folder
-    global panel_hidden
+    global panel_hidden, panel_msg_t
     a = cmd.get("action", "")
+    # "t" = heure de creation du message cote panneau. Les messages partent avec 500 ms de retard :
+    # une interrogation (STATE) creee juste AVANT le masquage peut arriver APRES PANEL_HIDDEN.
+    # Elle ne doit pas faire croire que le lecteur est revenu (sinon, faute de nouvelles,
+    # le moteur croirait le vol termine et couperait la musique au bout de quelques secondes).
+    try:
+        t = float(cmd.get("t", 0) or 0)
+    except (TypeError, ValueError):
+        t = 0
+    # Seul le message le plus recent (d'apres "t") decide si le lecteur est masque ou visible.
+    if not t or t >= panel_msg_t:
+        if t:
+            panel_msg_t = t
+        if a == "PANEL_HIDDEN":
+            if not panel_hidden:
+                log("Simulator panel hidden: the music keeps playing")
+            panel_hidden = True
+        elif panel_hidden:
+            panel_hidden = False
+            log("Simulator panel visible again")
     if a == "PANEL_HIDDEN":
-        if not panel_hidden:
-            log("Simulator panel hidden: the music keeps playing")
-        panel_hidden = True
         return
-    if panel_hidden:
-        panel_hidden = False
-        log("Simulator panel visible again")
     if a == "PLAY_PAUSE":
         if state["is_paused"]:
             pygame.mixer.music.unpause()

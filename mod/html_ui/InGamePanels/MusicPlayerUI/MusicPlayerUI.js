@@ -11,6 +11,11 @@
 
 var MP_BASE = (typeof TemplateElement !== 'undefined') ? TemplateElement : HTMLElement;
 
+// Lecteur masque (commun a toutes les instances du panneau) : tant qu'il l'est, on n'interroge
+// plus le moteur, sinon une interrogation arrivee apres PANEL_HIDDEN ferait croire au moteur
+// que le lecteur est revenu, puis, faute de nouvelles, que le vol est termine (musique coupee)
+var MP_HIDDEN = false;
+
 class IngamePanelMusicPlayer extends MP_BASE {
     constructor() {
         super(...arguments);
@@ -30,6 +35,7 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.libTruncated = false;
         this.maxTracks = 0;
         this.seeking = false;
+        this.volDragging = false;
         this.state = {
             is_playing: false, is_paused: false, current_track: 0, track_count: 0,
             track_name: '', track_artist: '', track_timer: 0, track_duration: 0,
@@ -41,9 +47,11 @@ class IngamePanelMusicPlayer extends MP_BASE {
         if (typeof super.connectedCallback === 'function') super.connectedCallback();
         var self = this;
         this.ingameUi = this.querySelector('ingame-ui');
-        if (this.ingameUi) {
+        if (this.ingameUi && !this.ingameUi.mpListeners) {
+            this.ingameUi.mpListeners = true;
             this.ingameUi.addEventListener('panelActive', function () {
                 self.panelActive = true;
+                MP_HIDDEN = false;
                 if (self.started) self.cmd('PANEL_SHOWN');
             });
             this.ingameUi.addEventListener('panelInactive', function () {
@@ -85,8 +93,12 @@ class IngamePanelMusicPlayer extends MP_BASE {
 
         var vol = document.getElementById('volume-slider');
         if (vol) {
+            // pendant que l'utilisateur fait glisser le curseur, l'etat recu du moteur ne le deplace pas
+            vol.addEventListener('input', function () { self.volDragging = true; });
             vol.addEventListener('change', function () {
-                self.cmd('VOLUME', parseInt(vol.value, 10) / 100);
+                self.volDragging = false;
+                self.state.volume = parseInt(vol.value, 10) / 100;
+                self.cmd('VOLUME', self.state.volume);
             });
         }
 
@@ -240,17 +252,22 @@ class IngamePanelMusicPlayer extends MP_BASE {
     // plus de nouvelles ; sans ce message, le moteur croirait le vol termine et couperait la musique.
     // Envoye deux fois (tout de suite, puis par le chemin habituel) car le panneau s'endort vite.
     notifyHidden() {
+        MP_HIDDEN = true;
         this.oneShot({ action: 'PANEL_HIDDEN' }, true);
         this.oneShot({ action: 'PANEL_HIDDEN' });
     }
 
     pollState() {
+        if (MP_HIDDEN) return;
         this.oneShot({ action: 'STATE' });
     }
 
     oneShot(msg, immediate) {
         var self = this;
         var done = false;
+        // Heure de creation du message : le moteur s'en sert pour ignorer un message parti
+        // AVANT le masquage mais arrive APRES (envoi differe de 500 ms)
+        msg.t = Date.now();
         try {
             var ws = new WebSocket(this.WS_URL);
             ws.onopen = function () {
@@ -297,6 +314,11 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.show('icon-pause', !!s.is_playing);
         el = document.getElementById('time-elapsed');
         if (el && !this.seeking) el.textContent = this.fmtTime(s.track_timer);
+        el = document.getElementById('volume-slider');
+        if (el && !this.volDragging && typeof s.volume === 'number') {
+            var v = Math.round(s.volume * 100);
+            if (parseInt(el.value, 10) !== v) el.value = v;
+        }
         el = document.getElementById('time-total');
         if (el) el.textContent = this.fmtTime(s.track_duration);
         if (s.track_duration > 0 && !this.seeking) {
