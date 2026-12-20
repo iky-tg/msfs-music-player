@@ -23,19 +23,20 @@ Works on **Windows** and **Linux (Proton)**, with **MSFS 2020** and **MSFS 2024*
 ## Features
 
 - Toolbar panel with its own icon: play/pause, previous, next, shuffle, repeat
-  (off / all / one), volume, clickable and draggable progress bar
+  (off / all / one), volume and mute, clickable and draggable progress bar
+- Mini player: shrink the player to a small bar (play/pause, previous, next, mute) while the music keeps playing
 - Playlist grouped by folder (a chosen folder is scanned recursively, 500 tracks max)
 - Title / artist from the file tags (mutagen) or from the file name
 - Sleep timer (15 / 30 / 60 min) with remaining time
-- "Folder" button to pick another music folder at any time
+- "Folder" button to pick another music folder at any time (GTK dialog on Linux, Explorer dialog on Windows)
 - Engine with a window and a tray icon (Open / Run-Stop / Quit), status line and log viewer
 - 100 % local: the panel talks to the engine on `ws://127.0.0.1:8765`, nothing goes on the Internet
 - No music included
 
 ## Known limitations
 
-- MSFS 2024: after hiding the player and opening it again, it may come back at another place of the screen
-- If the player is hidden when the flight ends, the music keeps playing until the simulator is closed
+- MSFS 2024: after closing the player and opening it again, it may come back at another place of the screen
+- Closing the player with its toolbar icon pauses the music (use the mini player to keep it playing)
 - First installation: the simulator window may need to be enlarged once (drag the bottom edge of the player)
 
 ## How it works

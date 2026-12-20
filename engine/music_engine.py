@@ -16,6 +16,7 @@
 # Music Player - moteur audio (Windows et Linux)
 # Lit les pistes du dossier "tracks" a cote de ce fichier et repond au panneau MSFS
 # via un serveur WebSocket local (ws://127.0.0.1:8765).
+import os
 import sys
 
 
@@ -35,23 +36,91 @@ def _pick_folder_and_exit():
             except Exception:
                 pass
 
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-        root = tk.Tk()
-        root.withdraw()
+    path = None
+    # Linux : selecteur de dossier GTK (suit le theme du bureau et le mode sombre / clair,
+    # comme la fenetre du compagnon) ; repli sur tkinter si GTK n'est pas disponible
+    if sys.platform.startswith("linux"):
         try:
-            root.attributes("-topmost", True)
+            path = _pick_folder_gtk(initial)
         except Exception:
-            pass
-        path = filedialog.askdirectory(title="Choose your music folder",
-                                       initialdir=initial or None, mustexist=True)
-        root.destroy()
-        answer("OK:" + (path or ""))
-    except Exception as e:
-        answer("ERR:" + str(e))
-        sys.exit(1)
+            path = None
+    if path is None:
+        try:
+            path = _pick_folder_tk(initial)
+        except Exception as e:
+            answer("ERR:" + str(e))
+            sys.exit(1)
+    answer("OK:" + (path or ""))
     sys.exit(0)
+
+
+def _pick_folder_gtk(initial):
+    """Selecteur GTK 3. Renvoie le chemin choisi, "" si annule."""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    if not Gtk.init_check(None)[0]:
+        raise RuntimeError("GTK unavailable")
+    _gtk_follow_dark_mode(Gtk)
+    dlg = Gtk.FileChooserDialog(title="Choose your music folder",
+                                action=Gtk.FileChooserAction.SELECT_FOLDER)
+    dlg.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Select", Gtk.ResponseType.OK)
+    dlg.set_default_response(Gtk.ResponseType.OK)
+    dlg.set_keep_above(True)
+    dlg.set_position(Gtk.WindowPosition.CENTER)
+    if initial and os.path.isdir(initial):
+        dlg.set_current_folder(initial)
+    dlg.present()
+    resp = dlg.run()
+    path = dlg.get_filename() if resp == Gtk.ResponseType.OK else ""
+    dlg.destroy()
+    while Gtk.events_pending():
+        Gtk.main_iteration()
+    return path or ""
+
+
+def _gtk_follow_dark_mode(Gtk):
+    """Lit la preference sombre / clair du systeme (portail XDG), comme music_player_gtk.py."""
+    try:
+        from gi.repository import Gio, GLib
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        res = bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                            "org.freedesktop.portal.Settings", "Read",
+                            GLib.Variant("(ss)", ("org.freedesktop.appearance", "color-scheme")),
+                            None, Gio.DBusCallFlags.NONE, 1000, None)
+        value = res.unpack()[0]
+        while isinstance(value, (tuple, list)) and value:
+            value = value[0]
+        if isinstance(value, int) and value in (1, 2):   # 1 = sombre, 2 = clair
+            Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", value == 1)
+    except Exception:
+        pass
+
+
+def _pick_folder_tk(initial):
+    """Selecteur tkinter. Sous Windows, c'est la fenetre native de l'Explorateur (elle suit
+    le mode sombre / clair de Windows) : on la rend nette sur les ecrans mis a l'echelle."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+            try:
+                ctypes.windll.user32.SetProcessDPIAware()
+            except Exception:
+                pass
+    import tkinter as tk
+    from tkinter import filedialog
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        root.attributes("-topmost", True)
+    except Exception:
+        pass
+    path = filedialog.askdirectory(parent=root, title="Choose your music folder",
+                                   initialdir=initial or None, mustexist=True)
+    root.destroy()
+    return path or ""
 
 
 if "--pick-folder" in sys.argv:
@@ -110,7 +179,7 @@ MAX_TRACKS = 500   # nombre maximum de pistes chargees (au-dela, les suivantes s
 
 state = {"is_playing": False, "is_paused": False, "current_track": 0, "track_count": 0,
          "track_name": "", "track_artist": "", "track_timer": 0.0, "track_duration": 0.0,
-         "volume": 0.8, "shuffle": 0, "repeat": 0, "sleep_timer": 0,
+         "volume": 0.8, "muted": False, "shuffle": 0, "repeat": 0, "sleep_timer": 0,
          "message": "", "library_version": 0}
 tracks = []        # noms de fichiers
 track_meta = []    # [{"title", "artist", "duration"}] dans le meme ordre que tracks
@@ -120,8 +189,7 @@ choosing_folder = False
 message_until = 0.0
 last_client_time = 0.0   # derniere fois qu'un panneau a parle au moteur
 PANEL_TIMEOUT = 8.0      # sans nouvelles du panneau pendant ce temps : vol termine ou simulateur ferme
-panel_hidden = False     # le panneau a signale qu'il est masque (il ne donne alors plus de nouvelles)
-panel_msg_t = 0       # heure (cote panneau, en ms) du message le plus recent recu du panneau
+panel_msg_t = 0          # heure (cote panneau, en ms) du message le plus recent recu du panneau
 last_sim_check = 0.0
 SIM_EXE_NAMES = ("flightsimulator.exe", "flightsimulator2024.exe")
 library_truncated = False
@@ -254,6 +322,11 @@ def scan_tracks():
         state["library_version"] += 1
 
 
+def apply_volume():
+    """Applique le volume au lecteur audio (0 si le son est coupe)."""
+    pygame.mixer.music.set_volume(0.0 if state["muted"] else state["volume"])
+
+
 def load_track(index):
     with library_lock:
         _load_track(index)
@@ -268,7 +341,7 @@ def _load_track(index):
     meta = track_meta[current_index]
     try:
         pygame.mixer.music.load(filepath)
-        pygame.mixer.music.set_volume(state["volume"])
+        apply_volume()
         pygame.mixer.music.play()
         seek_offset = 0.0
         state["is_playing"] = True
@@ -429,28 +502,26 @@ def on_track_end():
 
 def handle_command(cmd):
     global sleep_index, sleep_deadline, choosing_folder
-    global panel_hidden, panel_msg_t
+    global panel_msg_t, last_client_time
     a = cmd.get("action", "")
-    # "t" = heure de creation du message cote panneau. Les messages partent avec 500 ms de retard :
-    # une interrogation (STATE) creee juste AVANT le masquage peut arriver APRES PANEL_HIDDEN.
-    # Elle ne doit pas faire croire que le lecteur est revenu (sinon, faute de nouvelles,
-    # le moteur croirait le vol termine et couperait la musique au bout de quelques secondes).
+    # "t" = heure de creation du message cote panneau. Les messages partent avec 500 ms de retard,
+    # et un panneau ferme envoie les siens avec beaucoup de retard (15 a 20 s) : on ignore la
+    # fermeture si un message plus recent est deja arrive (le lecteur a ete rouvert entre-temps).
     try:
         t = float(cmd.get("t", 0) or 0)
     except (TypeError, ValueError):
         t = 0
-    # Seul le message le plus recent (d'apres "t") decide si le lecteur est masque ou visible.
-    if not t or t >= panel_msg_t:
-        if t:
-            panel_msg_t = t
-        if a == "PANEL_HIDDEN":
-            if not panel_hidden:
-                log("Simulator panel hidden: the music keeps playing")
-            panel_hidden = True
-        elif panel_hidden:
-            panel_hidden = False
-            log("Simulator panel visible again")
-    if a == "PANEL_HIDDEN":
+    stale = bool(t) and t < panel_msg_t
+    if t and not stale:
+        panel_msg_t = t
+    if a in ("PANEL_CLOSED", "PANEL_HIDDEN"):
+        # Lecteur ferme (icone de la barre d'outils, ou MSFS en fin de vol) : la musique s'arrete.
+        if not stale:
+            if state["is_playing"] and not state["is_paused"]:
+                pause_music("Simulator panel closed: music paused")
+            elif last_client_time:
+                log("Simulator panel closed")
+            last_client_time = 0.0   # plus de panneau : la surveillance de fin de vol n'a plus d'objet
         return
     if a == "PLAY_PAUSE":
         if state["is_paused"]:
@@ -482,8 +553,12 @@ def handle_command(cmd):
             sleep_deadline = 0.0
             state["sleep_timer"] = 0
     elif a == "VOLUME":
-        state["volume"] = float(cmd.get("value", 0.8))
-        pygame.mixer.music.set_volume(state["volume"])
+        state["volume"] = min(1.0, max(0.0, float(cmd.get("value", 0.8))))
+        state["muted"] = False          # toucher au volume remet le son
+        apply_volume()
+    elif a == "MUTE":
+        state["muted"] = not state["muted"]
+        apply_volume()
     elif a == "SEEK":
         try:
             seek_to(float(cmd.get("value", 0)))
@@ -555,12 +630,12 @@ def pause_music(reason):
 
 def panel_watchdog():
     """Met la musique en pause a la fin du vol (crash, retour au menu) ou quand le simulateur
-    est ferme. Pendant un vol, le panneau visible interroge le moteur toutes les secondes ;
-    masque, il previent le moteur (PANEL_HIDDEN) et ne donne plus de nouvelles."""
+    est ferme. Pendant un vol, le panneau ouvert (lecteur complet ou mini-barre) interroge le
+    moteur toutes les secondes ; ferme, il previent le moteur (PANEL_CLOSED), souvent en retard."""
     global last_sim_check
     if not last_client_time or not state["is_playing"] or state["is_paused"]:
         return
-    if not panel_hidden and time.time() - last_client_time > PANEL_TIMEOUT:
+    if time.time() - last_client_time > PANEL_TIMEOUT:
         pause_music("Simulator panel gone (flight ended or simulator closed): music paused")
         return
     now = time.monotonic()
@@ -596,10 +671,11 @@ def update_loop():
 
 async def handler(websocket):
     global last_client_time
-    last_client_time = time.time()
     try:
         message = await websocket.recv()
         cmd = json.loads(message)
+        if cmd.get("action") not in ("PANEL_CLOSED", "PANEL_HIDDEN"):
+            last_client_time = time.time()
         handle_command(cmd)
         reply = dict(state)
         # La liste des pistes n'est envoyee que sur demande (SCAN ou LIST)

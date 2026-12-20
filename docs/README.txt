@@ -70,10 +70,13 @@ CONTROLS
 Play / pause, previous, next ..... centre buttons
 Shuffle and repeat ............... repeat has three states: off, all tracks, one track (1)
 Progress bar ..................... click or drag to move inside the track
-Volume ........................... slider with the speaker icon
+Volume ........................... slider; click the speaker icon to mute / unmute
 List / lyrics .................... buttons at the top right of the panel
-Eye (crossed out) ................ hide the player (open it again with its
-                                   toolbar icon; the music keeps playing)
+Mini player (arrows, top right) .. shrinks the player to a small bar: move grip,
+                                   music note (back to the full player), previous,
+                                   play / pause, next, mute. The music keeps playing.
+Toolbar icon ..................... opens / closes the player. Closing it pauses
+                                   the music (use the mini player to keep it playing)
 Move the player .................. drag its title "MUSIC PLAYER"
 Sleep timer (moon) ............... each click: 15 min, 30 min, 60 min, off
 Scan (circular arrows) ........... re-read the music folder
@@ -82,20 +85,20 @@ Folder icon ...................... choose another music folder
 
 TROUBLESHOOTING
 ---------------
-- Microsoft Flight Simulator 2024: when you hide the player and open it again,
+- Microsoft Flight Simulator 2024: when you close the player and open it again,
   it may come back at another place (often the opposite side of the screen).
   Just drag it back by its title. This does not happen in MSFS 2020.
 - First installation or new version: the player may appear large, at the top
-  left of the screen. Hide it (crossed-out eye) and open it again from the
-  toolbar: it gets its normal size back.
+  left of the screen. Close it with its toolbar icon and open it again:
+  it gets its normal size back.
 - The track list shows fewer than 10 tracks or the player looks cut at the
   bottom: the simulator window is too small. Drag the bottom edge of the
   player down once; the simulator remembers the size.
 - "WS KO" in the panel: the engine is not running, or it was stopped from its
   icon. Start "Start Music Player.bat", or right-click the icon and choose "Run engine".
 - The music pauses by itself when the flight ends (crash, back to the menu)
-  or when the simulator is closed. Exception: if the player is hidden when the
-  flight ends, the music keeps playing until you close the simulator.
+  or when the simulator is closed, and when you close the player with its
+  toolbar icon (this can take a few seconds).
 - Starting the engine a second time only brings its window to the front:
   only one copy can run at a time.
 - "Engine error: port 8765 is not available": another copy of the engine is

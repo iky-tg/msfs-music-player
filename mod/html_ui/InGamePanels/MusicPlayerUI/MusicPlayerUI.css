@@ -309,3 +309,45 @@
     overflow: visible;
     text-overflow: clip;
 }
+
+/* --- Bouton "couper le son" (icone haut-parleur devant le curseur de volume) --- */
+.vol-btn {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+.vol-btn:hover .vol-icon { color: #cde; }
+.vol-btn.muted .vol-icon { color: #ff8a80; }
+.volume-control.muted input[type="range"] { opacity: 0.4; }
+
+/* --- Mini-barre : le lecteur reduit a une barre (poignee, note, precedent, lecture, suivant, son) --- */
+.mini-bar { display: none; }
+#MusicPlayerUI_Template.mini {
+    width: auto;
+    padding: 3px 4px;
+}
+#MusicPlayerUI_Template.mini > * { display: none !important; }
+#MusicPlayerUI_Template.mini > .mini-bar {
+    display: flex !important;
+    align-items: center;
+    gap: 3px;
+}
+.mini-grip {
+    color: #567;
+    cursor: move;
+    padding: 2px 0;
+    display: flex;
+    align-items: center;
+}
+.mini-grip .icon { width: 14px; height: 18px; }
+.ctrl-btn.mini-btn {
+    padding: 2px 5px;
+    height: 24px;
+}
+.ctrl-btn.mini-btn .icon { width: 14px; height: 14px; }
+.ctrl-btn.mini-btn.note-btn { color: #4fc3f7; }
+.ctrl-btn.mini-btn.note-btn .icon { width: 18px; height: 18px; }
+.ctrl-btn.mini-btn.muted { color: #ff8a80; }

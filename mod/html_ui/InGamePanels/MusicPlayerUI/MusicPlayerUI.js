@@ -11,10 +11,8 @@
 
 var MP_BASE = (typeof TemplateElement !== 'undefined') ? TemplateElement : HTMLElement;
 
-// Lecteur masque (commun a toutes les instances du panneau) : tant qu'il l'est, on n'interroge
-// plus le moteur, sinon une interrogation arrivee apres PANEL_HIDDEN ferait croire au moteur
-// que le lecteur est revenu, puis, faute de nouvelles, que le vol est termine (musique coupee)
-var MP_HIDDEN = false;
+// Panneau ferme (commun a toutes les instances) : tant qu'il l'est, on n'interroge plus le moteur
+var MP_CLOSED = false;
 
 class IngamePanelMusicPlayer extends MP_BASE {
     constructor() {
@@ -36,6 +34,7 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.maxTracks = 0;
         this.seeking = false;
         this.volDragging = false;
+        this.isMini = false;
         this.state = {
             is_playing: false, is_paused: false, current_track: 0, track_count: 0,
             track_name: '', track_artist: '', track_timer: 0, track_duration: 0,
@@ -51,12 +50,12 @@ class IngamePanelMusicPlayer extends MP_BASE {
             this.ingameUi.mpListeners = true;
             this.ingameUi.addEventListener('panelActive', function () {
                 self.panelActive = true;
-                MP_HIDDEN = false;
+                MP_CLOSED = false;
                 if (self.started) self.cmd('PANEL_SHOWN');
             });
             this.ingameUi.addEventListener('panelInactive', function () {
                 self.panelActive = false;
-                self.notifyHidden();
+                self.notifyClosed();
             });
         }
         // On attend que la page soit completement chargee avant de demarrer
@@ -89,7 +88,13 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.bind('btn-folder',     function () { self.cmd('CHOOSE_FOLDER'); });
         this.bind('btn-playlist',   function () { self.togglePlaylist(); });
         this.bind('btn-lyrics',     function () { self.toggleLyrics(); });
-        this.bind('btn-hide',       function () { self.hidePanel(); });
+        this.bind('btn-mini',       function () { self.setMini(true); });
+        this.bind('btn-expand',     function () { self.setMini(false); });
+        this.bind('mini-play-pause', function () { self.cmd('PLAY_PAUSE'); });
+        this.bind('mini-prev',      function () { self.cmd('PREV'); });
+        this.bind('mini-next',      function () { self.cmd('NEXT'); });
+        this.bind('mini-mute',      function () { self.toggleMute(); });
+        this.bind('btn-mute',       function () { self.toggleMute(); });
 
         var vol = document.getElementById('volume-slider');
         if (vol) {
@@ -248,17 +253,50 @@ class IngamePanelMusicPlayer extends MP_BASE {
         this.oneShot(msg);
     }
 
-    // Previent le moteur que le panneau est masque : MSFS endort alors le panneau, qui ne donne
-    // plus de nouvelles ; sans ce message, le moteur croirait le vol termine et couperait la musique.
-    // Envoye deux fois (tout de suite, puis par le chemin habituel) car le panneau s'endort vite.
-    notifyHidden() {
-        MP_HIDDEN = true;
-        this.oneShot({ action: 'PANEL_HIDDEN' }, true);
-        this.oneShot({ action: 'PANEL_HIDDEN' });
+    // Previent le moteur que le panneau est ferme (icone de la barre d'outils, ou MSFS en fin de vol) :
+    // le moteur met la musique en pause. MSFS endort le panneau ferme, qui n'envoie ce message
+    // qu'avec retard ; le moteur coupe de toute facon au bout de quelques secondes sans nouvelles.
+    // Envoye deux fois (tout de suite, puis par le chemin habituel) pour plus de surete.
+    notifyClosed() {
+        MP_CLOSED = true;
+        this.oneShot({ action: 'PANEL_CLOSED' }, true);
+        this.oneShot({ action: 'PANEL_CLOSED' });
+    }
+
+    // Coupe / remet le son (l'affichage change tout de suite, sans attendre le moteur)
+    toggleMute() {
+        this.state.muted = !this.state.muted;
+        this.showMute(this.state.muted);
+        this.cmd('MUTE');
+    }
+
+    showMute(muted) {
+        var ids = ['btn-mute', 'mini-mute'];
+        for (var i = 0; i < ids.length; i++) {
+            var b = document.getElementById(ids[i]);
+            if (!b) continue;
+            b.classList.toggle('muted', muted);
+            b.title = muted ? 'Unmute' : 'Mute';
+            var on = b.querySelector('.vol-on'), off = b.querySelector('.vol-off');
+            if (on) on.style.display = muted ? 'none' : 'block';
+            if (off) off.style.display = muted ? 'block' : 'none';
+        }
+        var vc = document.querySelector('#MusicPlayerUI_Template .volume-control');
+        if (vc) vc.classList.toggle('muted', muted);
+    }
+
+    // Lecteur complet <-> mini-barre. Le panneau MSFS reste ouvert : la musique continue et le
+    // moteur garde des nouvelles du panneau (detection de fin de vol intacte).
+    setMini(mini) {
+        this.isMini = !!mini;
+        var t = document.getElementById('MusicPlayerUI_Template');
+        if (t) t.classList.toggle('mini', this.isMini);
+        this.placeDragHandle();
+        if (!this.isMini) this.scrollToCurrent();
     }
 
     pollState() {
-        if (MP_HIDDEN) return;
+        if (MP_CLOSED) return;
         this.oneShot({ action: 'STATE' });
     }
 
@@ -312,6 +350,9 @@ class IngamePanelMusicPlayer extends MP_BASE {
         var el;
         this.show('icon-play', !s.is_playing);
         this.show('icon-pause', !!s.is_playing);
+        this.show('mini-icon-play', !s.is_playing);
+        this.show('mini-icon-pause', !!s.is_playing);
+        this.showMute(!!s.muted);
         el = document.getElementById('time-elapsed');
         if (el && !this.seeking) el.textContent = this.fmtTime(s.track_timer);
         el = document.getElementById('volume-slider');
@@ -454,21 +495,12 @@ class IngamePanelMusicPlayer extends MP_BASE {
         if (this.isLyricsVisible && this.isPlaylistVisible) this.togglePlaylist();
     }
 
-    // Masque le lecteur, comme le bouton "fermer" de MSFS (on le rouvre avec l'icone de la barre d'outils)
-    hidePanel() {
-        var panel = document.getElementById('MusicPlayerPanel');
-        if (!panel || typeof panel.closePanel !== 'function') return;
-        // on previent le moteur d'abord, puis on ferme (le panneau s'endort a la fermeture)
-        this.notifyHidden();
-        setTimeout(function () {
-            try { panel.closePanel(); } catch (e) {}
-        }, 900);
-    }
-
     // Place la barre de titre MSFS (invisible) exactement sur le titre du lecteur
+    // (sur la poignee a gauche de la mini-barre quand le lecteur est reduit)
     placeDragHandle() {
         var panel = document.getElementById('MusicPlayerPanel');
-        var title = document.querySelector('#MusicPlayerUI_Template .player-title');
+        var title = document.querySelector(this.isMini ? '#MusicPlayerUI_Template .mini-grip'
+                                                       : '#MusicPlayerUI_Template .player-title');
         if (!panel || !title) return;
         var header = panel.querySelector('ingame-ui-header');
         if (!header) return;
