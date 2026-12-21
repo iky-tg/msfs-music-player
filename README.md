@@ -79,6 +79,13 @@ Download the zip from the **Releases** page and follow the `README.txt` inside
 
 ## Build the release (developers)
 
+**Easiest:** GitHub builds it on a Windows machine. Open the **Actions** tab, choose **Build release zip**,
+click **Run workflow**, then download `iky_tg-MusicPlayer.zip` from the **Artifacts** section of the run.
+It also runs on every pull request and when a `v*` tag is pushed (`.github/workflows/build-release.yml`).
+
+**By hand on Windows:**
+
+
 Requirements on Windows: Python 3 with `pygame websockets mutagen pystray pillow sv-ttk pyinstaller`.
 
 1. `COPYING.txt` (official GPL-3.0 text) and `mod/InGamePanels/musicplayer.spb` must exist (both are in the repository).

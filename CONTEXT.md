@@ -62,6 +62,9 @@ L'état contient notamment `library_version`, `message`, `playlist` (titre, arti
 `Community` et `Community2024` coexistent (depuis la Sim Update 4). MSFS 2024 lit les deux ; `Community2024` est réservé à 2024. Chemin Steam 2024 sous Windows : `%APPDATA%\Microsoft Flight Simulator 2024\Packages\`.
 
 ## Fabriquer une release
+**Le plus simple (depuis le 21/12/2026)** : GitHub fabrique le zip sur un Windows à lui (`.github/workflows/build-release.yml`, mêmes scripts) : onglet Actions › « Build release zip » › « Run workflow », puis télécharger `iky_tg-MusicPlayer.zip` dans « Artifacts ». Se lance aussi sur chaque PR et à chaque tag `v*`. Plus besoin de redémarrer sous Windows.
+
+À la main :
 Voir la section « Build the release » de `README.md`. Tout se fait sous Windows à partir du zip GitHub : `build\build_windows.bat`, `build\make_release_windows.bat`, puis `python build\make_combined_release.py` → `release\combined\iky_tg-MusicPlayer.zip`.
 
 **Checklist à chaque nouvelle version** :
