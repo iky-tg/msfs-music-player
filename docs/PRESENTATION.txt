@@ -3,10 +3,26 @@
  Windows and Linux (Proton)
 ==========================================================
 
-WHAT'S NEW IN 2.1.0
+WHAT'S NEW IN 2.2.0
+- Mini player: the arrows at the top right of the player shrink it to a small
+  bar (move grip, music note to go back, previous, play/pause, next, mute).
+  The music keeps playing. It replaces the "hide" button (crossed-out eye).
+- Closing the player now pauses the music: when you close it with the music
+  note icon of the toolbar, or when you leave the flight (back to the main
+  menu), the music pauses. Immediately in MSFS 2024, after about 8 seconds in
+  MSFS 2020 (the simulator puts the closed player to sleep). This also fixes
+  the music that sometimes kept playing after going back to the menu.
+- Mute button: click the speaker icon in front of the volume slider (also in
+  the mini player). Moving the volume brings the sound back.
+- Folder dialog: GTK window on Linux (follows the light / dark mode), sharper
+  Explorer window on Windows.
+- UPDATING from 2.1: delete the old folder from Community, then copy the new
+  one (on Linux, no need to run install.sh again). From 2.0, also run
+  install.sh again on Linux. See the README.
+
+WHAT WAS NEW IN 2.1.0
 - Frameless player: no simulator frame around it. Drag it by its title
   "MUSIC PLAYER"; it can be placed right against the edge of the screen.
-- New "hide" button (crossed-out eye); the music keeps playing.
 - Clicks now go through to the cockpit controls around the player.
 - Track list of 10 lines, one title per line; long titles scroll when you point
   at them. Clicking a track no longer makes the list jump.
@@ -16,8 +32,6 @@ WHAT'S NEW IN 2.1.0
 - New engine windows: Sun Valley theme on Windows and GTK 3 on Linux, both
   following the light / dark mode of the system. On Linux Mint, the main mouse
   button on the icon opens the window and the other button opens the menu.
-- UPDATING: delete the old folder from Community before installing the new
-  version (on Linux, run install.sh again). See the README.
 
 SHORT DESCRIPTION
 Play your own MP3, OGG, WAV and FLAC files without leaving the simulator. A
@@ -26,7 +40,9 @@ sleep timer, while a small companion program plays the music on your computer.
 
 FEATURES
 - Toolbar panel with its own icon: play/pause, previous, next, shuffle, repeat
-  (off / all tracks / one track), volume, progress bar you can click or drag.
+  (off / all tracks / one track), volume and mute, progress bar you can click
+  or drag.
+- Mini player: shrink the player to a small bar while the music keeps playing.
 - Playlist with a heading for each folder: choose one folder and all its
   sub-folders are loaded.
 - Title and artist read from the file tags (or from the file name).
@@ -41,7 +57,7 @@ FEATURES
 
 REQUIREMENTS
 - Microsoft Flight Simulator 2020, or 2024. Developed on MSFS 2020; also tested
-  on MSFS 2024 (Linux/Proton). In MSFS 2024, put the folder in Community or in
+  on MSFS 2024 (Windows and Linux/Proton). In MSFS 2024, put the folder in Community or in
   Community2024.
 - Windows 10/11, or Linux. On Linux the install script supports Debian, Ubuntu
   and Linux Mint; other distributions need a few packages installed by hand
@@ -65,11 +81,14 @@ GOOD TO KNOW
   tools may flag programs built with PyInstaller: this is a known false positive.
 - Linux: on GNOME, notification-area icons need the "AppIndicator and
   KStatusNotifierItem Support" extension.
-- MSFS 2024: after hiding the player and opening it again, it may come back at
+- MSFS 2024: after closing the player and opening it again, it may come back at
   another place of the screen. Just drag it back by its title.
+- Closing the player with its toolbar icon pauses the music (immediately in
+  MSFS 2024, after about 8 seconds in MSFS 2020). Use the mini player to keep
+  the music playing.
 - First installation: if the list shows fewer than 10 tracks, drag the bottom
   edge of the player down once; if the player appears large at the top left,
-  hide it and open it again.
+  close it with its toolbar icon and open it again.
 
 CREDITS AND LICENSES
 - Author: iky_tg (concept, design decisions and testing on Windows and Linux).

@@ -18,8 +18,8 @@ When the panel shows "WS OK" in green, everything is connected.
 You can start the engine before or after the simulator.
 
 
-UPDATING FROM AN OLDER VERSION (2.0.x)
---------------------------------------
+UPDATING FROM AN OLDER VERSION (2.0.x or 2.1.x)
+-----------------------------------------------
 Do not copy the new files over the old ones: install the new version cleanly.
 1. Quit the old engine: right-click its icon near the clock, then "Quit".
 2. If you put your music in the "tracks" folder inside the old mod folder, move
@@ -96,9 +96,11 @@ TROUBLESHOOTING
   player down once; the simulator remembers the size.
 - "WS KO" in the panel: the engine is not running, or it was stopped from its
   icon. Start "Start Music Player.bat", or right-click the icon and choose "Run engine".
-- The music pauses by itself when the flight ends (crash, back to the menu)
-  or when the simulator is closed, and when you close the player with its
-  toolbar icon (this can take a few seconds).
+- The music pauses by itself when you close the player with its toolbar icon,
+  when the flight ends (crash, back to the menu) and when the simulator is
+  closed. In MSFS 2024 the pause is immediate; in MSFS 2020 it comes after
+  about 8 seconds (the simulator puts the closed player to sleep). To keep the
+  music playing, shrink the player to the mini player instead of closing it.
 - Starting the engine a second time only brings its window to the front:
   only one copy can run at a time.
 - "Engine error: port 8765 is not available": another copy of the engine is

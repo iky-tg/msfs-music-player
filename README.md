@@ -6,12 +6,25 @@ companion program (the *engine*) plays the music on your computer.
 
 Works on **Windows** and **Linux (Proton)**, with **MSFS 2020** and **MSFS 2024**.
 
-**Current version: 2.1.0** — download it from the **Releases** page.
+**Current version: 2.2.0** — download it from the **Releases** page.
 
-## What's new in 2.1.0
+## What's new in 2.2.0
+
+- **Mini player** replaces the "hide" button (crossed-out eye): the arrows at the top right shrink the player
+  to a small bar (move grip, music note to go back, previous, play/pause, next, mute). **The music keeps playing.**
+- **Closing the player pauses the music**: closing it with the music note icon of the toolbar, or leaving the
+  flight (back to the main menu), pauses the music. It is immediate in MSFS 2024 and takes about 8 seconds in
+  MSFS 2020 (the simulator puts the closed panel to sleep). This also fixes the music that sometimes kept
+  playing after going back to the menu.
+- **Mute button**: click the speaker icon in front of the volume slider (also in the mini player);
+  moving the volume brings the sound back
+- **Folder dialog**: GTK window on Linux (follows the light / dark mode), sharper Explorer window on Windows
+- **Updating from 2.1:** delete the old mod folder, then copy the new one (on Linux, no need to run `install.sh` again).
+  From 2.0: also run `install.sh` again on Linux. See the user README.
+
+## What was new in 2.1.0
 
 - Frameless player: no simulator frame; drag it by its title, place it right against the screen edge
-- "Hide" button (crossed-out eye); the music keeps playing
 - Clicks go through to the cockpit controls around the player
 - Track list of 10 lines, one title per line, long titles scroll on hover; clicking a track no longer makes the list jump
 - Automatic pause when the flight ends (player visible) and when the simulator is closed
@@ -36,7 +49,8 @@ Works on **Windows** and **Linux (Proton)**, with **MSFS 2020** and **MSFS 2024*
 ## Known limitations
 
 - MSFS 2024: after closing the player and opening it again, it may come back at another place of the screen
-- Closing the player with its toolbar icon pauses the music (use the mini player to keep it playing)
+- Closing the player with its toolbar icon pauses the music (use the mini player to keep it playing);
+  in MSFS 2020 the pause comes after about 8 seconds
 - First installation: the simulator window may need to be enlarged once (drag the bottom edge of the player)
 
 ## How it works
