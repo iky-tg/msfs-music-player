@@ -22,7 +22,7 @@ import socket, sys, time
 from PIL import Image, ImageDraw
 
 APP_TITLE = "Music Player Engine"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 APP_AUTHOR = "iky_tg"
 APP_LICENSE = "GPL-3.0-or-later"
 CREDIT_TEXT = f"{APP_TITLE} {APP_VERSION}  ·  © 2026 {APP_AUTHOR}  ·  License {APP_LICENSE}"
