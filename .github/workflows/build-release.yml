@@ -46,7 +46,11 @@ jobs:
           if (-not (Test-Path release\combined\iky_tg-MusicPlayer.zip)) { throw "iky_tg-MusicPlayer.zip was not created" }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $z = [System.IO.Compression.ZipFile]::OpenRead("$PWD\release\combined\iky_tg-MusicPlayer.zip")
-          $z.Entries | Select-Object -First 400 | ForEach-Object { $_.FullName } | Where-Object { $_ -notmatch '/engine/_internal/' }
+          $names = $z.Entries | ForEach-Object { $_.FullName } | Where-Object { $_ -notmatch '/engine/_internal/' }
+          $names
+          foreach ($f in @("manifest.json", "html_ui/InGamePanels/MusicPlayerUI/MusicPlayerUI.js", "engine_linux/music_engine.py", "engine_linux/install.sh", "engine_source/music_engine.py", "README_linux.txt")) {
+            if (-not ($names -contains "iky_tg-MusicPlayer/$f")) { throw "missing in the zip: $f" }
+          }
           $z.Dispose()
 
       # archive: false = the zip is uploaded as it is (no zip inside a zip)
