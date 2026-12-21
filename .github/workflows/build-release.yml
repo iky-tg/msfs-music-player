@@ -1,0 +1,57 @@
+# Fabrique l'archive de release (Windows + Linux) sur une machine Windows de GitHub.
+# Le resultat, iky_tg-MusicPlayer.zip, se telecharge dans l'onglet "Actions"
+# (page du run, section "Artifacts").
+#
+# Se lance :
+#   - a la main : onglet Actions > "Build release zip" > "Run workflow" ;
+#   - a chaque pull request (pour verifier que tout se fabrique) ;
+#   - quand on pousse un tag v* (par exemple v2.3.0).
+name: Build release zip
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the Python modules
+        run: python -m pip install --upgrade pip pygame websockets mutagen pystray pillow sv-ttk pyinstaller
+
+      # "< NUL" answers the "pause" at the end of the .bat files
+      - name: Build the engine (.exe)
+        shell: cmd
+        run: call build\build_windows.bat < NUL
+
+      - name: Assemble the Windows package
+        shell: cmd
+        run: call build\make_release_windows.bat < NUL
+
+      - name: Make the single Windows + Linux zip
+        run: python build\make_combined_release.py
+
+      - name: Check the result
+        shell: pwsh
+        run: |
+          if (-not (Test-Path dist\MusicPlayerEngine\MusicPlayerEngine.exe)) { throw "MusicPlayerEngine.exe was not built" }
+          if (-not (Test-Path release\combined\iky_tg-MusicPlayer.zip)) { throw "iky_tg-MusicPlayer.zip was not created" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [System.IO.Compression.ZipFile]::OpenRead("$PWD\release\combined\iky_tg-MusicPlayer.zip")
+          $z.Entries | Select-Object -First 400 | ForEach-Object { $_.FullName } | Where-Object { $_ -notmatch '/engine/_internal/' }
+          $z.Dispose()
+
+      # archive: false = the zip is uploaded as it is (no zip inside a zip)
+      - uses: actions/upload-artifact@v7
+        with:
+          path: release/combined/iky_tg-MusicPlayer.zip
+          archive: false
+          if-no-files-found: error
